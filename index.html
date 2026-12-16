@@ -64,11 +64,12 @@ body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;backgroun
 .lfield{margin-bottom:.9rem}
 .lfield label{display:block;font-size:11px;font-weight:600;color:var(--text);margin-bottom:.4rem}
 .lfield-wrap{position:relative}
-.lfield-wrap i:first-child{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:17px;color:var(--muted);pointer-events:none}
+.lfield-wrap > i:first-child{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:17px;color:var(--muted);pointer-events:none}
 .lfield input{width:100%;height:46px;padding:0 2.7rem;background:var(--pale);border:1px solid var(--border);border-radius:12px;font-size:14px;font-family:inherit;color:var(--ink);outline:none;transition:border-color .2s,box-shadow .2s,background .2s}
 .lfield input::placeholder{color:#a3a3a3}
 .lfield input:focus{border-color:#c46fd8;background:var(--white);box-shadow:var(--ring)}
-.pw-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer;padding:7px;display:flex;align-items:center;border-radius:8px}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;background:none;border:none;color:var(--muted);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;border-radius:9px;z-index:2}
+.pw-eye i{font-size:18px;pointer-events:none}
 .pw-eye:hover{background:var(--light);color:var(--ink)}
 .login-btn{width:100%;height:48px;background:var(--ig);background-size:150% 150%;color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:.6rem;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 12px 26px -12px rgba(214,41,118,.75);transition:background-position .5s,transform .15s,filter .2s}
 .login-btn:hover{background-position:100% 50%;filter:brightness(1.05)}
@@ -302,9 +303,7 @@ details.guide[open] .tip-item{animation:pop .35s ease both}
 @keyframes dotPulse{0%{transform:scale(.6);opacity:.45}100%{transform:scale(1.8);opacity:0}}
 
 /* Admin: contraseñas ocultas hasta pasar el mouse */
-.user-table td:nth-child(4) .u-user{filter:blur(5px);transition:filter .2s;cursor:default;user-select:none}
 .user-table tr:hover td:nth-child(4) .u-user{filter:none;user-select:text}
-.user-table th:nth-child(4)::after{content:' · pasa el mouse';text-transform:none;letter-spacing:0;font-weight:500;color:var(--muted);opacity:.7}
 .cuenta-icon i,.admin-icon i{font-size:20px;background:var(--ig);-webkit-background-clip:text;background-clip:text;color:transparent}
 
 /* Barra de desplazamiento fina */
@@ -565,7 +564,7 @@ var DEFAULT_USERS=[
   {u:'abravo',p:'DK2025*',n:'Antonio Bravo',admin:false},
   {u:'jcolmenares',p:'DK2025*',n:'Juan Colmenares',admin:false},
   {u:'pcelis',p:'DK2025*',n:'Paola Celis',admin:false},
-  {u:'jcelis',p:'DK2025*',n:'Jenny Celis',admin:false},
+  {u:'lgrandas',p:'DK2025*',n:'Laura Grandas',admin:false},
   {u:'rrivera',p:'DK2025*',n:'Ricardo Rivera',admin:false},
 ];
 
@@ -592,12 +591,29 @@ function toggleTheme(){
   applyTheme(saved);
 })();
 
+// Usuarios retirados: aunque sigan guardados en algún navegador, ya no pueden entrar.
+var RETIRED_USERS=['jcelis'];
+
+// La lista DEFAULT_USERS (en este archivo) es la oficial y la ven todos los
+// computadores. De lo guardado en cada navegador solo se conservan las
+// contraseñas que cada persona cambió y los usuarios agregados en ese navegador.
 function loadUsers(){
-  try{
-    var s=localStorage.getItem('dk_users');
-    if(s) USERS=JSON.parse(s);
-    else USERS=JSON.parse(JSON.stringify(DEFAULT_USERS));
-  }catch(e){ USERS=JSON.parse(JSON.stringify(DEFAULT_USERS)); }
+  var saved=[], removed=[];
+  try{ var s=localStorage.getItem('dk_users'); if(s) saved=JSON.parse(s)||[]; }catch(e){ saved=[]; }
+  try{ var r=localStorage.getItem('dk_users_removed'); if(r) removed=JSON.parse(r)||[]; }catch(e){ removed=[]; }
+  USERS=[];
+  DEFAULT_USERS.forEach(function(d){
+    if(removed.indexOf(d.u)>-1) return;
+    var m=saved.find(function(x){return x.u===d.u;});
+    USERS.push({u:d.u,n:d.n,admin:!!d.admin,p:(m&&m.p)?m.p:d.p});
+  });
+  saved.forEach(function(x){
+    if(!x||!x.u) return;
+    if(RETIRED_USERS.indexOf(x.u)>-1) return;
+    if(removed.indexOf(x.u)>-1) return;
+    if(USERS.find(function(y){return y.u===x.u;})) return;
+    USERS.push({u:x.u,n:x.n,admin:false,p:x.p||'DK2025*'});
+  });
 }
 function saveUsers(){ try{localStorage.setItem('dk_users',JSON.stringify(USERS));}catch(e){} }
 function getPass(u){ var usr=USERS.find(function(x){return x.u===u;}); return usr?usr.p:null; }
@@ -826,6 +842,11 @@ function resetPass(i){
 
 function removeUser(i){
   if(!confirm('¿Eliminar usuario '+USERS[i].n+'?')) return;
+  try{
+    var rem=JSON.parse(localStorage.getItem('dk_users_removed')||'[]');
+    if(rem.indexOf(USERS[i].u)<0) rem.push(USERS[i].u);
+    localStorage.setItem('dk_users_removed',JSON.stringify(rem));
+  }catch(e){}
   USERS.splice(i,1);
   saveUsers();
   renderAdminTable();
@@ -841,6 +862,10 @@ function addUser(){
   if(USERS.find(function(u){return u.u===user;})){msg.textContent='El usuario ya existe';msg.className='pw-msg err';return;}
   if(!pass) pass='DK2025*';
   USERS.push({u:user,p:pass,n:name,admin:false});
+  try{
+    var rem=JSON.parse(localStorage.getItem('dk_users_removed')||'[]').filter(function(x){return x!==user;});
+    localStorage.setItem('dk_users_removed',JSON.stringify(rem));
+  }catch(e){}
   saveUsers();
   document.getElementById('new-name').value='';
   document.getElementById('new-user').value='';
