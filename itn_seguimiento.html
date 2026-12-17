@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Seguimiento Diario ITN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="shared-store.js?v=13"></script>
@@ -19,30 +21,49 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --navy:#0f2a4a;--blue:#1a5fa8;--mid:#2e7dd4;--light:#deeaf7;--pale:#f2f7fd;
-  --border:#c8ddf0;--text:#0f1c2e;--muted:#4a6a8a;--white:#fff;
-  --ok:#1a6b3a;--okl:#e2f5eb;--warn:#9a7010;--warnl:#fff8e1;
-  --danger:#991f1f;--dangerl:#fceaea;--crit:#7a0000;--critl:#ffe5e5;
-  --bg:#f0f4f8;--rowhover:#f7faff;--rowborder:#edf3fa;
+  --ig:linear-gradient(45deg,#feda75 0%,#fa7e1e 22%,#d62976 50%,#962fbf 75%,#4f5bd5 100%);
+  --ig-soft:linear-gradient(45deg,rgba(250,126,30,.10),rgba(214,41,118,.10),rgba(79,91,213,.10));
+  --c1:#4f5bd5;--c2:#962fbf;--c3:#d62976;--c4:#fa7e1e;--c5:#e0a800;
+  --navy:#0f0f12;--navy-bar:#0d0d10;--blue:var(--c1);--mid:var(--c1);
+  --text:#262626;--muted:#737373;
+  --bg:#fafafa;--white:#ffffff;--pale:#f5f5f6;--light:#efeff1;
+  --border:#e8e8ec;--border-strong:#d6d6dc;
+  --ok:#14965a;--okl:#e7f6ee;--danger:#ed4956;--dangerl:#fdecee;--warn:#c27c00;--warnl:#fff4dc;
+  --crit:#c4152a;--critl:#fde3e6;
+  --rowhover:var(--pale);--rowborder:var(--light);
+  --shadow:0 1px 2px rgba(15,15,18,.04);
+  --shadow-lg:0 1px 2px rgba(15,15,18,.04),0 12px 28px -10px rgba(15,15,18,.16);
+  --ring:0 0 0 3px rgba(150,47,191,.18);
+  /* Alias usados por la vista "Resumen del día" (antes no existían y esa
+     vista quedaba sin fondo/borde/radio — quedan ligados a los tokens
+     de arriba para que también respeten el tema claro/oscuro). */
+  --color-background-primary:var(--white);--color-background-secondary:var(--pale);
+  --color-border-tertiary:var(--border);--color-border-secondary:var(--border);
+  --color-text-primary:var(--navy);--color-text-secondary:var(--muted);--color-text-tertiary:var(--muted);
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --border-radius-md:10px;--border-radius-lg:16px;
 }
 [data-theme="dark"]{
-  --bg:#0a121e;--white:#121d2e;--pale:#0f1a2b;--border:#243a54;
-  --text:#e7edf5;--muted:#8aa4bf;--light:#1c3350;
-  --okl:#123524;--dangerl:#3a1414;--warnl:#332608;--critl:#3a1414;
-  --rowhover:#152238;--rowborder:#1c2c42;
+  --navy:#f5f5f5;--text:#e0e0e0;--muted:#a8a8a8;
+  --bg:#000000;--white:#121212;--pale:#1a1a1a;--light:#222;
+  --border:#262626;--border-strong:#363636;
+  --okl:rgba(20,150,90,.16);--dangerl:rgba(237,73,86,.16);--warnl:rgba(224,168,0,.14);
+  --ok:#4ad08f;--danger:#ff6b77;--warn:#f5c04a;
+  --crit:#ff6b77;--critl:rgba(237,73,86,.2);
+  --shadow:none;--shadow-lg:0 14px 34px -12px rgba(0,0,0,.8);
 }
 *{transition:background-color .2s ease,border-color .2s ease,color .2s ease}
-body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:13px;min-height:100vh}
+body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:13px;min-height:100vh;font-feature-settings:'cv11','tnum'}
 .shell{max-width:1600px;margin:0 auto;padding:1.25rem}
-.topbar{display:flex;align-items:center;background:var(--navy);border-radius:10px;padding:.75rem 1.25rem;margin-bottom:1rem;gap:10px;flex-wrap:wrap}
+.topbar{display:flex;align-items:center;background:var(--navy-bar);border-radius:14px;padding:.75rem 1.25rem;margin-bottom:1rem;gap:10px;flex-wrap:wrap;box-shadow:var(--shadow)}
 .topbar h1{font-size:13px;font-weight:700;color:#fff;letter-spacing:.05em;font-family:monospace;flex:1}
-.topbar.has-crit{background:#7a0000}
-.tbadge{font-size:10px;color:#9bc4e8;font-family:monospace}
-.tcrit{font-size:11px;font-weight:700;color:#ffcccc;background:rgba(255,0,0,.25);padding:3px 10px;border-radius:6px}
-.bbtn{font-size:11px;padding:4px 12px;border-radius:6px;border:none;cursor:pointer;font-family:inherit;height:28px;font-weight:600}
-.bbtn.blue{background:#1a5fa8;color:#fff}.bbtn.blue:hover{background:#2e7dd4}
-.bbtn.red{background:#991f1f;color:#fff}.bbtn.red:hover{background:#c0392b}
-.ubox{background:var(--white);border:1.5px dashed var(--border);border-radius:10px;padding:1rem 1.5rem;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:.5rem;display:block}
+.topbar.has-crit{background:#7a1420}
+.tbadge{font-size:10px;color:#b7bdf5;font-family:monospace}
+.tcrit{font-size:11px;font-weight:700;color:#ffcccc;background:rgba(255,0,0,.25);padding:3px 10px;border-radius:20px}
+.bbtn{font-size:11px;padding:4px 12px;border-radius:9px;border:none;cursor:pointer;font-family:inherit;height:28px;font-weight:600}
+.bbtn.blue{background:var(--c1);color:#fff}.bbtn.blue:hover{background:#6672e3}
+.bbtn.red{background:var(--danger);color:#fff}.bbtn.red:hover{background:#d33a49}
+.ubox{background:var(--white);border:1.5px dashed var(--border);border-radius:14px;padding:1rem 1.5rem;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:.5rem;display:block;box-shadow:var(--shadow)}
 .ubox:hover,.ubox.dragging{border-color:var(--mid);background:var(--pale)}
 .ubox.loaded{border-color:var(--ok);border-style:solid;background:var(--okl)}
 .src{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--blue);margin-bottom:.25rem}
@@ -50,10 +71,10 @@ body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:v
 .fname{font-size:11px;color:var(--muted);margin-top:.3rem;font-style:italic}
 .sbar{font-size:11px;color:var(--muted);padding:.3rem 0;min-height:18px}
 .stats{display:flex;gap:6px;flex-wrap:nowrap;margin-bottom:.6rem;overflow-x:auto;padding-bottom:2px}
-.stat{background:var(--white);border:0.5px solid var(--border);border-radius:8px;padding:7px 12px;border-top:3px solid #c8ddf0;cursor:pointer;flex:1;min-width:90px;transition:transform .15s}
-.stat:hover{transform:translateY(-2px)}
-.stat.s-crit{border-top-color:#c00;background:var(--critl)}
-.stat.s-ok{border-top-color:var(--ok)}.stat.s-warn{border-top-color:#EF9F27}.stat.s-new{border-top-color:var(--blue)}.stat.s-done{border-top-color:#888}
+.stat{background:var(--white);border:0.5px solid var(--border);border-radius:12px;padding:7px 12px;border-top:3px solid var(--border-strong);cursor:pointer;flex:1;min-width:90px;transition:transform .15s,box-shadow .15s;box-shadow:var(--shadow)}
+.stat:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.stat.s-crit{border-top-color:var(--danger);background:var(--critl)}
+.stat.s-ok{border-top-color:var(--ok)}.stat.s-warn{border-top-color:var(--c5)}.stat.s-new{border-top-color:var(--blue)}.stat.s-done{border-top-color:var(--muted)}
 .stat .sl{font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.2rem;white-space:nowrap}
 .stat .sv{font-size:18px;font-weight:800;color:var(--navy);font-family:monospace;line-height:1}
 .stat .ss{font-size:9px;color:var(--muted);margin-top:2px;white-space:nowrap}
@@ -62,12 +83,12 @@ body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:v
 .day-chip .dc-label{font-weight:700;color:var(--navy)}
 .day-chip .dc-del{cursor:pointer;color:var(--danger);font-size:14px;margin-left:2px}
 .ds-title{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
-.filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--white);border:0.5px solid var(--border);border-radius:9px;padding:.6rem .9rem;margin-bottom:1rem}
+.filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--white);border:0.5px solid var(--border);border-radius:14px;padding:.6rem .9rem;margin-bottom:1rem;box-shadow:var(--shadow)}
 .filters label{font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap}
-.filters select,.filters input[type=text]{font-size:11px;padding:4px 8px;border:0.5px solid var(--border);border-radius:6px;background:var(--white);color:var(--text);height:28px;font-family:inherit}
+.filters select,.filters input[type=text]{font-size:11px;padding:4px 8px;border:0.5px solid var(--border);border-radius:8px;background:var(--white);color:var(--text);height:28px;font-family:inherit}
 .filters input[type=text]{width:150px}
-.bclear{font-size:11px;padding:4px 12px;border:0.5px solid var(--border);border-radius:6px;background:var(--white);color:var(--muted);cursor:pointer;height:28px;font-family:inherit}
-.twrap{background:var(--white);border:0.5px solid var(--border);border-radius:10px;overflow:hidden}
+.bclear{font-size:11px;padding:4px 12px;border:0.5px solid var(--border);border-radius:8px;background:var(--white);color:var(--muted);cursor:pointer;height:28px;font-family:inherit}
+.twrap{background:var(--white);border:0.5px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
 .tscroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:11.5px}
 thead th{padding:6px 10px;font-size:10px;font-weight:700;letter-spacing:.05em;text-align:right;white-space:nowrap;border-bottom:1.5px solid var(--border);background:var(--pale);color:var(--muted);position:sticky;top:0;z-index:2}
@@ -79,26 +100,26 @@ td.tl{text-align:left}
 td.tc{text-align:center}
 tr:hover td{background:var(--rowhover)}
 tr.row-ok td{border-left:3px solid var(--ok)}
-tr.row-warn td{border-left:3px solid #EF9F27}
+tr.row-warn td{border-left:3px solid var(--c5)}
 tr.row-new td{border-left:3px solid var(--blue)}
-tr.row-done td{border-left:3px solid #888;opacity:.65}
-tr.row-crit td{border-left:3px solid #c00;background:var(--critl)!important}
-tr.row-gone td{border-left:3px solid #bbb;opacity:.55}
+tr.row-done td{border-left:3px solid var(--muted);opacity:.65}
+tr.row-crit td{border-left:3px solid var(--crit);background:var(--critl)!important}
+tr.row-gone td{border-left:3px solid var(--border-strong);opacity:.55}
 .po-cell{font-family:monospace;font-size:13px;font-weight:700;color:var(--navy)}
-.dtag{font-size:10px;padding:1px 7px;border-radius:4px;background:var(--light);color:var(--blue);font-weight:600}
+.dtag{font-size:10px;padding:1px 7px;border-radius:6px;background:var(--light);color:var(--blue);font-weight:600}
 .qty-val{font-family:monospace;font-weight:700;color:var(--navy)}
-.qty-empty{color:#c5d5e5;font-family:monospace}
-.delta{font-family:monospace;font-weight:700;font-size:11px;padding:1px 6px;border-radius:4px}
+.qty-empty{color:var(--border-strong);font-family:monospace}
+.delta{font-family:monospace;font-weight:700;font-size:11px;padding:1px 6px;border-radius:6px}
 .delta.up{background:var(--dangerl);color:var(--danger)}
 .delta.down{background:var(--okl);color:var(--ok)}
 .delta.zero{background:var(--bg);color:var(--muted)}
 .delta.new{background:var(--light);color:var(--blue)}
-.delta.done{background:var(--bg);color:#888}
-.delta.crit{background:var(--critl);color:#c00;font-weight:900}
-.delta.gone{background:#f5f5f5;color:#999}
+.delta.done{background:var(--bg);color:var(--muted)}
+.delta.crit{background:var(--critl);color:var(--crit);font-weight:900}
+.delta.gone{background:var(--light);color:var(--muted)}
 .delta.add{background:var(--okl);color:var(--ok);font-weight:900}
 .delta.cancel{background:var(--dangerl);color:var(--danger);font-weight:900}
-.pend{font-size:10px;color:#EF9F27;font-weight:700;background:#fff8e1;padding:1px 7px;border-radius:4px}
+.pend{font-size:10px;color:var(--warn);font-weight:700;background:var(--warnl);padding:1px 7px;border-radius:6px}
 .ship-date{font-family:monospace;font-size:11px}
 .ship-past{color:var(--danger);font-weight:700}
 .ship-today{color:var(--ok);font-weight:700}
@@ -116,7 +137,7 @@ tr.row-gone td{border-left:3px solid #bbb;opacity:.55}
 /* RESUMEN */
 .view-toggle{display:flex;gap:4px;background:var(--white);border:0.5px solid var(--border);border-radius:8px;padding:3px;margin-bottom:10px;width:fit-content}
 .vbtn{padding:5px 14px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;border:none;font-family:inherit;transition:all .15s}
-.vbtn.active{background:var(--navy);color:#fff}
+.vbtn.active{background:var(--navy-bar);color:#fff}
 .vbtn.inactive{background:transparent;color:var(--muted)}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
 .kpi{background:var(--white);border:0.5px solid var(--border);border-radius:10px;padding:12px 14px;border-top:3px solid var(--border)}
@@ -208,15 +229,15 @@ tr.row-gone td{border-left:3px solid #bbb;opacity:.55}
   <div class="hint">Detecta fecha automáticamente · guarda historial · compara días anteriores</div>
   <div class="fname" id="fn-itn">Haz clic o arrastra aquí · .xls / .xlsx</div>
 </label>
-<input type="file" id="inp-wo" accept=".xls,.xlsx" style="display:none"
-  onchange="if(this.files&&this.files[0])loadWO(this.files[0]);this.value=''">
+<input type="file" id="inp-wo" accept=".xls,.xlsx" multiple style="display:none"
+  onchange="if(this.files&&this.files.length)loadWOFiles(this.files);this.value=''">
 <label for="inp-wo" class="ubox" id="box-wo" style="margin-bottom:0"
   ondragover="event.preventDefault();this.classList.add('dragging')"
   ondragleave="this.classList.remove('dragging')"
-  ondrop="event.preventDefault();this.classList.remove('dragging');if(event.dataTransfer.files[0])loadWO(event.dataTransfer.files[0])">
+  ondrop="event.preventDefault();this.classList.remove('dragging');if(event.dataTransfer.files&&event.dataTransfer.files.length)loadWOFiles(event.dataTransfer.files)">
   <div class="src" style="color:#1a6b3a">📋 Cargar WO (opcional)</div>
-  <div class="hint">Para verificar si cada PO tiene WO creada</div>
-  <div class="fname" id="fn-wo">Haz clic o arrastra aquí · .xls / .xlsx</div>
+  <div class="hint">Para verificar si cada PO tiene WO creada · puedes subir 2 o más a la vez (ej. East y West)</div>
+  <div class="fname" id="fn-wo">Haz clic o arrastra aquí · .xls / .xlsx · puedes subir varios juntos</div>
 </label>
 <div></div>
 </div>
@@ -357,11 +378,14 @@ var SWH_SUBDIV = {
   'xenia pg':'Xenia'
 };
 // Estilo visual por origen: emoji (rápido de escanear) + color de acento (pill sutil).
+// bg usa color-mix sobre "transparent" para que el tono se vea bien tanto
+// en modo claro como oscuro (se mezcla con lo que haya detrás, en vez de
+// quedar fijo a un pastel pensado solo para fondo blanco).
 var ORIGIN_META = {
-  'Calexico':{emoji:'🌵',bg:'#FFF1DC',fg:'#8a4b00',dot:'#E8890C'},
-  'Vista':{emoji:'🌲',bg:'#E4F5E9',fg:'#1a6b3a',dot:'#2F9E5B'},
-  'Miami':{emoji:'🌴',bg:'#E3F6FA',fg:'#0e6e82',dot:'#17A2B8'},
-  'Xenia':{emoji:'⭐',bg:'#F1E7FB',fg:'#6a3d9a',dot:'#8E5FC9'}
+  'Calexico':{emoji:'🌵',bg:'color-mix(in srgb, #E8890C 18%, transparent)',fg:'#E8890C',dot:'#E8890C'},
+  'Vista':{emoji:'🌲',bg:'color-mix(in srgb, #2F9E5B 18%, transparent)',fg:'#2F9E5B',dot:'#2F9E5B'},
+  'Miami':{emoji:'🌴',bg:'color-mix(in srgb, #17A2B8 18%, transparent)',fg:'#17A2B8',dot:'#17A2B8'},
+  'Xenia':{emoji:'⭐',bg:'color-mix(in srgb, #8E5FC9 18%, transparent)',fg:'#8E5FC9',dot:'#8E5FC9'}
 };
 function originBadge(origin){
   if(!origin) return '';
@@ -433,6 +457,7 @@ function todayISO(){
 
 var HIST_DATA=[], FILTERED=[], EXPANDED={}, _allRows=[];
 var WO_POS={};
+var WO_FILES=[]; // {name, buffer} de cada archivo de WO cargado por el usuario, acumulados
 var SHIP_SELECTED=new Set();
 var PG=0, PG_SIZE=50;
 var SORT_COL='', SORT_DIR=1;
@@ -580,35 +605,121 @@ function processITN(buffer, filename, fromUser){
     }catch(err){ sbar('Error: '+err.message); }
 }
 
-function loadWO(file){
-  sbar('Leyendo WO: '+file.name+'...');
-  document.getElementById('fn-wo').textContent=file.name;
-  var reader=new FileReader();
-  reader.onload=function(e){ processWO(e.target.result, file.name, true); };
-  reader.readAsArrayBuffer(file);
+// Carga uno o varios archivos de WO a la vez (p.ej. el export de East y
+// el de West juntos) y los va acumulando: cada nueva carga se SUMA a los
+// archivos ya cargados (si un archivo con el mismo nombre se vuelve a
+// subir, se reemplaza con la version nueva) en vez de borrar lo anterior.
+function loadWOFiles(fileList){
+  var files=Array.prototype.slice.call(fileList||[]).filter(function(f){
+    return /\.(xlsx?|xlsm)$/i.test(f.name);
+  });
+  if(!files.length) return;
+  sbar('Leyendo '+files.length+' archivo'+(files.length>1?'s':'')+' de WO...');
+  Promise.all(files.map(function(f){
+    return new Promise(function(resolve,reject){
+      var rd=new FileReader();
+      rd.onload=function(e){ resolve({name:f.name, buffer:e.target.result}); };
+      rd.onerror=function(){ reject(new Error('No se pudo leer '+f.name)); };
+      rd.readAsArrayBuffer(f);
+    });
+  })).then(function(list){ mergeWOFiles(list, true); })
+    .catch(function(err){ sbar('Error WO: '+err.message); });
 }
 
+// Suma newFiles a WO_FILES (reemplazando por nombre si ya existia) y
+// recalcula WO_POS completo desde todos los archivos acumulados.
+function mergeWOFiles(newFiles, fromUser){
+  newFiles.forEach(function(nf){
+    var idx=WO_FILES.findIndex(function(f){ return f.name===nf.name; });
+    if(idx>=0) WO_FILES[idx]=nf; else WO_FILES.push(nf);
+  });
+  WO_POS={};
+  var anyRows=false;
+  WO_FILES.forEach(function(f){
+    try{
+      var wb=XLSX.read(f.buffer,{type:'array'});
+      var ws=wb.Sheets[wb.SheetNames[0]];
+      var rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+      if(!rows.length) return;
+      anyRows=true;
+      var sample=rows[0];
+      var colPO=fc(sample,/^cust_po$/i)||fc(sample,/^PO$/i)||fc(sample,/^PO.Number$/i);
+      rows.forEach(function(r){
+        var po=cleanVal(r[colPO]||'').replace(/\xa0/g,'').trim();
+        if(po&&isKroger(po)) WO_POS[po]=true;
+      });
+    }catch(e){ console.warn('Error leyendo WO '+f.name, e); }
+  });
+  if(!anyRows){ sbar('WO vacio.'); return; }
+  renderWOBox(fromUser);
+  sbar('✓ WO cargado — '+Object.keys(WO_POS).length+' POs con WO ('+WO_FILES.length+' archivo'+(WO_FILES.length>1?'s':'')+')');
+  if(window.DKShared && fromUser){
+    try{
+      var merged=buildMergedWOWorkbook();
+      if(merged) DKShared.save('wo', {name: WO_FILES.map(function(f){return f.name;}).join(' + ')}, merged);
+    }catch(e){ console.warn('No se pudo compartir WO combinado', e); }
+  }
+  // Recalcula la tabla entera (no solo el filtro) para que la columna de
+  // PO muestre WO / Sin WO con los datos del WO recien cargado --
+  // antes solo se refrescaba el filtro y esas etiquetas quedaban con el
+  // valor de ANTES de subir el WO (o vacias si el WO se subio despues).
+  if(HIST_DATA.length){ buildTable(); buildNotesAlert(); }
+}
+
+// Arma un unico libro xlsx con todos los POs con WO acumulados, para
+// compartirlo tal cual con los otros modulos (Comparador, etc.) via DKShared.
+function buildMergedWOWorkbook(){
+  var pos=Object.keys(WO_POS);
+  if(!pos.length) return null;
+  var ws=XLSX.utils.json_to_sheet(pos.map(function(po){ return {cust_po:po}; }));
+  var wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'WO');
+  return XLSX.write(wb,{type:'array',bookType:'xlsx'});
+}
+
+function renderWOBox(fromUser){
+  var box=document.getElementById('box-wo'), fn=document.getElementById('fn-wo');
+  if(!WO_FILES.length){
+    box.classList.remove('loaded');
+    fn.textContent='Haz clic o arrastra aqui \u00b7 .xls / .xlsx \u00b7 puedes subir varios juntos';
+    return;
+  }
+  box.classList.add('loaded');
+  var names=WO_FILES.map(function(f){ return escHtml(f.name); }).join(' + ');
+  fn.innerHTML = names
+    + (fromUser ? '' : ' (compartido desde otro modulo)')
+    + (WO_FILES.length>1 ? ' <span style="opacity:.7">\u00b7 '+WO_FILES.length+' archivos</span>' : '')
+    + ' <span onclick="event.preventDefault();event.stopPropagation();clearWO()" title="Quitar los WO cargados" style="cursor:pointer;color:var(--danger);font-weight:700;margin-left:6px">\u2715</span>';
+}
+
+function clearWO(){
+  WO_FILES=[];
+  WO_POS={};
+  renderWOBox(true);
+  sbar('WO removido.');
+  if(HIST_DATA.length){ buildTable(); buildNotesAlert(); }
+}
+
+// Compatibilidad: carga de un WO ya combinado compartido desde otro
+// modulo (DKShared) -- reemplaza el set acumulado local por el que ya
+// viene combinado desde alla (ese modulo ya hizo su propia acumulacion).
 function processWO(buffer, filename, fromUser){
     try{
       var wb=XLSX.read(buffer,{type:'array'});
       var ws=wb.Sheets[wb.SheetNames[0]];
       var rows=XLSX.utils.sheet_to_json(ws,{defval:''});
-      if(!rows.length){ sbar('WO vacío.'); return; }
+      if(!rows.length){ sbar('WO vacio.'); return; }
       var sample=rows[0];
       var colPO=fc(sample,/^cust_po$/i)||fc(sample,/^PO$/i)||fc(sample,/^PO.Number$/i);
       WO_POS={};
       rows.forEach(function(r){
-        var po=cleanVal(r[colPO]||'').replace(/ /g,'').trim();
+        var po=cleanVal(r[colPO]||'').replace(/\xa0/g,'').trim();
         if(po&&isKroger(po)) WO_POS[po]=true;
       });
-      document.getElementById('box-wo').classList.add('loaded');
-      document.getElementById('fn-wo').textContent = filename + (fromUser ? '' : ' (compartido desde otro modulo)');
+      WO_FILES=[{name:filename, buffer:buffer}];
+      renderWOBox(fromUser);
       sbar('✓ WO cargado — '+Object.keys(WO_POS).length+' POs con WO');
       if(window.DKShared && fromUser) DKShared.save('wo', {name:filename}, buffer);
-      // Recalcula la tabla entera (no solo el filtro) para que la columna de
-      // PO muestre "✅ WO" / "❌ Sin WO" con los datos del WO recién cargado —
-      // antes solo se refrescaba el filtro y esas etiquetas quedaban con el
-      // valor de ANTES de subir el WO (o vacías si el WO se subió después).
       if(HIST_DATA.length){ buildTable(); buildNotesAlert(); }
     }catch(err){ sbar('Error WO: '+err.message); }
 }
@@ -1440,7 +1551,7 @@ function selectShipDay(elOrShip){
     c.style.borderColor='';
   });
   var dc=document.getElementById('daycard-'+ship.replace(/\//g,'-'));
-  if(dc){ dc.style.background='#E6F1FB'; dc.style.borderLeftColor='#185FA5'; dc.style.borderRightColor='#185FA5'; dc.style.borderBottomColor='#185FA5'; }
+  if(dc){ dc.style.background='color-mix(in srgb, var(--c1) 14%, var(--white))'; dc.style.borderLeftColor='var(--c1)'; dc.style.borderRightColor='var(--c1)'; dc.style.borderBottomColor='var(--c1)'; }
 
   // Update summary bar
   var delta=sd.qty-sd.prevQty;
@@ -1498,7 +1609,7 @@ function selectRegion(reg, ship){
   var days2=['Dom','Lun','Mar','Mie','Jue','Vie','Sab'];
   document.querySelectorAll('[id^="regcard-"]').forEach(function(c){c.style.background='var(--color-background-primary)';c.style.borderColor='';});
   var rc=document.getElementById('regcard-'+reg);
-  if(rc){rc.style.background='#E6F1FB';rc.style.borderColor='#185FA5';}
+  if(rc){rc.style.background='color-mix(in srgb, var(--c1) 14%, var(--white))';rc.style.borderColor='var(--c1)';}
   var rs=regions[reg][ship];
   var dayName=''; try{var dd=new Date(toISO(ship)+'T12:00:00');dayName=days2[dd.getDay()];}catch(e){}
   var allPos=[]; Object.values(rs.divs).forEach(function(d){allPos=allPos.concat(d.pos);});
@@ -1521,7 +1632,7 @@ function selectRegion(reg, ship){
       :nW?'<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:#FAEEDA;color:#633806;font-weight:500">'+nW+' cambios</span>'
       :'<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:#EAF3DE;color:#27500A;font-weight:500">ok</span>';
     var divMeta=ORIGIN_META[div];
-    var divPillBg=divMeta?divMeta.bg:'#E6F1FB', divPillFg=divMeta?divMeta.fg:'#0C447C';
+    var divPillBg=divMeta?divMeta.bg:'var(--light)', divPillFg=divMeta?divMeta.fg:'var(--blue)';
     var divPillTxt=(divMeta&&divMeta.emoji?divMeta.emoji+' ':'')+div;
     html+='<div style="border-bottom:0.5px solid var(--color-border-tertiary)">'
       +'<div style="display:flex;align-items:center;gap:10px;padding:.75rem 1.25rem;cursor:pointer;background:var(--color-background-secondary)" onclick="toggleResDiv(this)" data-did="'+did+'">'
