@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
-<script src="shared-store.js?v=14"></script>
+<script src="shared-store.js?v=13"></script>
 <script>
 // Aplica el tema (claro/oscuro) lo antes posible, para que no haya parpadeo,
 // y se mantiene sincronizado en vivo con el cambio hecho desde el Inicio.
@@ -29,7 +29,7 @@
   --bg:#fafafa;--white:#ffffff;--pale:#f5f5f6;--light:#efeff1;
   --border:#e8e8ec;--border-strong:#d6d6dc;
   --ok:#14965a;--okl:#e7f6ee;--danger:#ed4956;--dangerl:#fdecee;--warn:#c27c00;--warnl:#fff4dc;
-  --crit:#c4152a;--critl:#fde3e6;
+  --crit:#c4152a;--critl:#fde3e6;--note:#7C3AED;
   --rowhover:var(--pale);--rowborder:var(--light);
   --shadow:0 1px 2px rgba(15,15,18,.04);
   --shadow-lg:0 1px 2px rgba(15,15,18,.04),0 12px 28px -10px rgba(15,15,18,.16);
@@ -49,7 +49,7 @@
   --border:#262626;--border-strong:#363636;
   --okl:rgba(20,150,90,.16);--dangerl:rgba(237,73,86,.16);--warnl:rgba(224,168,0,.14);
   --ok:#4ad08f;--danger:#ff6b77;--warn:#f5c04a;
-  --crit:#ff6b77;--critl:rgba(237,73,86,.2);
+  --crit:#ff6b77;--critl:rgba(237,73,86,.2);--note:#b794f6;
   --shadow:none;--shadow-lg:0 14px 34px -12px rgba(0,0,0,.8);
 }
 *{transition:background-color .2s ease,border-color .2s ease,color .2s ease}
@@ -105,6 +105,12 @@ thead th.tl{text-align:left}
 td{padding:5px 10px;border-bottom:0.5px solid var(--rowborder);text-align:right;vertical-align:middle}
 td.tl{text-align:left}
 td.tc{text-align:center}
+.twrap.compact table{font-size:10.5px}
+.twrap.compact thead th{padding:3px 8px}
+.twrap.compact td{padding:1px 8px}
+.twrap.compact .dtag{font-size:9px;padding:0 5px;border-radius:4px}
+.twrap.compact .po-cell{font-size:11.5px}
+#btn-compact.on{background:var(--c1);color:#fff;border-color:var(--c1)}
 tr:hover td{background:var(--rowhover)}
 tr.row-ok td{border-left:3px solid var(--ok)}
 tr.row-warn td{border-left:3px solid var(--c5)}
@@ -140,7 +146,7 @@ tr.row-gone td{border-left:3px solid var(--border-strong);opacity:.55}
 .det-tbl td{padding:4px 8px;border-bottom:0.5px solid var(--rowborder);text-align:right}
 .det-tbl td.tl{text-align:left}
 .det-tbl tr:last-child td{border-bottom:none}
-.nota-row-border td:first-child{border-left:3px solid #7C3AED !important}
+.nota-row-border td:first-child{border-left:3px solid var(--note) !important}
 /* RESUMEN */
 .view-toggle{display:flex;gap:4px;background:var(--white);border:0.5px solid var(--border);border-radius:8px;padding:3px;margin-bottom:10px;width:fit-content}
 .vbtn{padding:5px 14px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;border:none;font-family:inherit;transition:all .15s}
@@ -148,57 +154,57 @@ tr.row-gone td{border-left:3px solid var(--border-strong);opacity:.55}
 .vbtn.inactive{background:transparent;color:var(--muted)}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
 .kpi{background:var(--white);border:0.5px solid var(--border);border-radius:10px;padding:12px 14px;border-top:3px solid var(--border)}
-.kpi.kpi-blue{border-top-color:#1a5fa8}.kpi.kpi-red{border-top-color:#E24B4A}.kpi.kpi-orange{border-top-color:#EF9F27}.kpi.kpi-green{border-top-color:#1a6b3a}
+.kpi.kpi-blue{border-top-color:var(--c1)}.kpi.kpi-red{border-top-color:var(--danger)}.kpi.kpi-orange{border-top-color:var(--c5)}.kpi.kpi-green{border-top-color:var(--ok)}
 .kpi-val{font-size:26px;font-weight:800;font-family:monospace;line-height:1;color:var(--navy)}
 .kpi-lbl{font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-top:4px}
 .kpi-sub{font-size:10px;margin-top:3px}
-.kpi-sub.kdown{color:#E24B4A}.kpi-sub.kup{color:#1a6b3a}.kpi-sub.kneutral{color:var(--muted)}
+.kpi-sub.kdown{color:var(--danger)}.kpi-sub.kup{color:var(--ok)}.kpi-sub.kneutral{color:var(--muted)}
 .region-block{background:var(--white);border:0.5px solid var(--border);border-radius:12px;margin-bottom:8px;overflow:hidden}
 .region-header{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer}
 .region-name{font-size:13px;font-weight:800;color:var(--navy);min-width:100px}
 .region-qty{font-family:monospace;font-weight:700;font-size:14px;color:var(--navy);min-width:80px}
 .region-delta{font-size:11px;font-weight:700;min-width:100px}
-.region-delta.rdown{color:#E24B4A}.region-delta.rup{color:#1a6b3a}.region-delta.rneutral{color:var(--muted)}
+.region-delta.rdown{color:var(--danger)}.region-delta.rup{color:var(--ok)}.region-delta.rneutral{color:var(--muted)}
 .region-pills{display:flex;gap:5px;margin-left:auto;flex-wrap:wrap}
 .rpill{font-size:9px;padding:3px 8px;border-radius:10px;font-weight:700;white-space:nowrap}
-.rp-cancel{background:#F7C1C1;color:#791F1F}.rp-add{background:#C0DD97;color:#27500A}.rp-warn{background:#FAC775;color:#633806}.rp-ok{background:#e2f5eb;color:#1a6b3a}
+.rp-cancel{background:color-mix(in srgb, var(--danger) 16%, transparent);color:var(--danger)}.rp-add{background:color-mix(in srgb, var(--ok) 16%, transparent);color:var(--ok)}.rp-warn{background:color-mix(in srgb, var(--warn) 16%, transparent);color:var(--warn)}.rp-ok{background:color-mix(in srgb, var(--ok) 16%, transparent);color:var(--ok)}
 .region-body{border-top:0.5px solid var(--border);padding:10px 16px}
 .chg-label{font-size:9px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
-.chg-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:0.5px solid #f5f8fc}
+.chg-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:0.5px solid var(--border)}
 .chg-row:last-child{border-bottom:none}
-.chg-div{font-size:10px;padding:2px 7px;border-radius:4px;background:#deeaf7;color:#0C447C;font-weight:500;white-space:nowrap;min-width:90px;text-align:center}
+.chg-div{font-size:10px;padding:2px 7px;border-radius:4px;background:color-mix(in srgb, var(--blue) 14%, transparent);color:var(--blue);font-weight:500;white-space:nowrap;min-width:90px;text-align:center}
 .chg-po{font-family:monospace;font-weight:700;color:var(--navy);min-width:85px;font-size:11px}
 .chg-desc{font-size:10px;color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chg-badge{font-size:9px;padding:2px 8px;border-radius:10px;font-weight:700;white-space:nowrap}
-.cb-cancel{background:#F7C1C1;color:#791F1F;border:0.5px solid #F09595}
-.cb-add{background:#C0DD97;color:#27500A;border:0.5px solid #97C459}
-.cb-warn{background:#FAC775;color:#633806;border:0.5px solid #EF9F27}
-.nota-chip{display:inline-flex;align-items:center;gap:3px;background:#EDE9FE;color:#4C1D95;font-size:9px;font-weight:700;padding:2px 7px;border-radius:10px;border:0.5px solid #C4B5FD;cursor:pointer;white-space:nowrap;margin-right:4px}
-.nota-chip.resolved{background:#e2f5eb;color:#1a6b3a;border-color:#97C459}
-.nota-alert{background:#F5F3FF;border:1px solid #C4B5FD;border-radius:10px;padding:10px 14px;margin-bottom:10px;display:none;align-items:center;gap:10px}
-.nota-alert-text{flex:1;font-size:11px;color:#4C1D95;line-height:1.5}
-.nota-item{background:#F5F3FF;border:0.5px solid #C4B5FD;border-radius:8px;padding:8px 10px;margin-bottom:6px;display:flex;align-items:flex-start;gap:8px}
+.cb-cancel{background:color-mix(in srgb, var(--danger) 16%, transparent);color:var(--danger);border:0.5px solid color-mix(in srgb, var(--danger) 45%, transparent)}
+.cb-add{background:color-mix(in srgb, var(--ok) 16%, transparent);color:var(--ok);border:0.5px solid color-mix(in srgb, var(--ok) 45%, transparent)}
+.cb-warn{background:color-mix(in srgb, var(--warn) 16%, transparent);color:var(--warn);border:0.5px solid color-mix(in srgb, var(--warn) 45%, transparent)}
+.nota-chip{display:inline-flex;align-items:center;gap:3px;background:color-mix(in srgb, var(--note) 16%, transparent);color:var(--note);font-size:9px;font-weight:700;padding:2px 7px;border-radius:10px;border:0.5px solid color-mix(in srgb, var(--note) 45%, transparent);cursor:pointer;white-space:nowrap;margin-right:4px}
+.nota-chip.resolved{background:color-mix(in srgb, var(--ok) 16%, transparent);color:var(--ok);border-color:color-mix(in srgb, var(--ok) 45%, transparent)}
+.nota-alert{background:color-mix(in srgb, var(--note) 16%, transparent);border:1px solid color-mix(in srgb, var(--note) 45%, transparent);border-radius:10px;padding:10px 14px;margin-bottom:10px;display:none;align-items:center;gap:10px}
+.nota-alert-text{flex:1;font-size:11px;color:var(--note);line-height:1.5}
+.nota-item{background:color-mix(in srgb, var(--note) 16%, transparent);border:0.5px solid color-mix(in srgb, var(--note) 45%, transparent);border-radius:8px;padding:8px 10px;margin-bottom:6px;display:flex;align-items:flex-start;gap:8px}
 .nota-item.resuelta{background:var(--bg);border-color:var(--border);opacity:.65}
-.nota-item.resuelta .nota-txt{text-decoration:line-through;color:#a0b4c8}
-.nota-check{width:16px;height:16px;border-radius:4px;border:1.5px solid #7C3AED;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;margin-top:1px;background:var(--white);font-size:10px;transition:all .15s}
-.nota-check.checked{background:#1a6b3a;border-color:#1a6b3a;color:#fff}
-.nota-txt{font-size:11px;color:#4C1D95;line-height:1.5}
-.nota-date{font-size:9px;color:#a0b4c8;margin-top:2px}
+.nota-item.resuelta .nota-txt{text-decoration:line-through;color:var(--muted)}
+.nota-check{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--note);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;margin-top:1px;background:var(--white);font-size:10px;transition:all .15s}
+.nota-check.checked{background:var(--ok);border-color:var(--ok);color:#fff}
+.nota-txt{font-size:11px;color:var(--note);line-height:1.5}
+.nota-date{font-size:9px;color:var(--muted);margin-top:2px}
 .nota-new-wrap{display:flex;gap:6px;margin-top:6px;align-items:flex-end}
-.nota-new-wrap textarea{flex:1;padding:6px 8px;border:0.5px solid #C4B5FD;border-radius:6px;font-size:11px;font-family:inherit;resize:none;min-height:36px;background:var(--white);color:var(--text);outline:none}
-.nota-new-wrap textarea:focus{border-color:#7C3AED}
-.nota-new-wrap button{padding:5px 10px;background:#7C3AED;color:#fff;border:none;border-radius:6px;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;height:36px}
-.nota-new-wrap button:hover{background:#6D28D9}
-.det-tbl tr.sku-add td{background:#EAF3DE !important;border-left:3px solid #639922;color:#27500A !important}
-.det-tbl tr.sku-add td:first-child{padding-left:6px;color:#27500A !important}
-.det-tbl tr.sku-warn td{background:#FAEEDA !important;border-left:3px solid #EF9F27;color:#633806 !important}
-.det-tbl tr.sku-warn td:first-child{padding-left:6px;color:#633806 !important}
-.det-tbl tr.sku-new td{background:#EAF3DE !important;border-left:3px solid #639922;color:#27500A !important}
-.det-tbl tr.sku-new td:first-child{padding-left:6px;color:#27500A !important}
-.det-tbl tr.sku-gone td{background:#FCEBEB !important;border-left:3px solid #E24B4A;color:#791F1F !important}
-.det-tbl tr.sku-gone td:first-child{padding-left:6px;color:#791F1F !important}
-.det-tbl tr.sku-zero td{background:#FCEBEB !important;border-left:3px solid #E24B4A;color:#791F1F !important}
-.det-tbl tr.sku-zero td:first-child{padding-left:6px;color:#A32D2D !important}
+.nota-new-wrap textarea{flex:1;padding:6px 8px;border:0.5px solid color-mix(in srgb, var(--note) 45%, transparent);border-radius:6px;font-size:11px;font-family:inherit;resize:none;min-height:36px;background:var(--white);color:var(--text);outline:none}
+.nota-new-wrap textarea:focus{border-color:var(--note)}
+.nota-new-wrap button{padding:5px 10px;background:var(--note);color:#fff;border:none;border-radius:6px;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;height:36px}
+.nota-new-wrap button:hover{background:color-mix(in srgb, var(--note) 85%, black)}
+.det-tbl tr.sku-add td{background:color-mix(in srgb, var(--ok) 16%, transparent) !important;border-left:3px solid var(--ok);color:var(--ok) !important}
+.det-tbl tr.sku-add td:first-child{padding-left:6px;color:var(--ok) !important}
+.det-tbl tr.sku-warn td{background:color-mix(in srgb, var(--warn) 16%, transparent) !important;border-left:3px solid var(--warn);color:var(--warn) !important}
+.det-tbl tr.sku-warn td:first-child{padding-left:6px;color:var(--warn) !important}
+.det-tbl tr.sku-new td{background:color-mix(in srgb, var(--ok) 16%, transparent) !important;border-left:3px solid var(--ok);color:var(--ok) !important}
+.det-tbl tr.sku-new td:first-child{padding-left:6px;color:var(--ok) !important}
+.det-tbl tr.sku-gone td{background:color-mix(in srgb, var(--danger) 16%, transparent) !important;border-left:3px solid var(--danger);color:var(--danger) !important}
+.det-tbl tr.sku-gone td:first-child{padding-left:6px;color:var(--danger) !important}
+.det-tbl tr.sku-zero td{background:color-mix(in srgb, var(--danger) 16%, transparent) !important;border-left:3px solid var(--danger);color:var(--danger) !important}
+.det-tbl tr.sku-zero td:first-child{padding-left:6px;color:var(--danger) !important}
 .sortable{cursor:pointer;user-select:none}
 .sortable:hover{background:var(--light)!important;color:var(--navy)!important}
 .xbtn{background:none;border:0.5px solid var(--border);border-radius:4px;cursor:pointer;font-size:13px;padding:1px 8px;color:var(--muted);font-family:inherit}
@@ -219,7 +225,7 @@ tr.row-gone td{border-left:3px solid var(--border-strong);opacity:.55}
   <h1>&#9632; SEGUIMIENTO DIARIO — ITN</h1>
   <span class="tbadge" id="badge">0 días en historial</span>
   <span class="tcrit" id="tcrit" style="display:none"></span>
-  <button class="bbtn" id="btnExportToday" onclick="exportExcel('today')" style="display:none;background:#EF9F27;color:#fff">📊 Cambios de hoy (Excel)</button>
+  <button class="bbtn" id="btnExportToday" onclick="exportExcel('today')" style="display:none;background:var(--warn);color:#fff">📊 Cambios de hoy (Excel)</button>
   <button class="bbtn blue" id="btnExport" onclick="exportExcel('all')" style="display:none">⬇ Exportar todo (Excel)</button>
   <button class="bbtn blue" id="btnExportSel" onclick="exportExcel('sel')" style="display:none">⬇ Exportar selección (Excel)</button>
   <button class="bbtn red" onclick="clearHistory()">🗑 Limpiar historial</button>
@@ -242,7 +248,7 @@ tr.row-gone td{border-left:3px solid var(--border-strong);opacity:.55}
   ondragover="event.preventDefault();this.classList.add('dragging')"
   ondragleave="this.classList.remove('dragging')"
   ondrop="event.preventDefault();this.classList.remove('dragging');if(event.dataTransfer.files&&event.dataTransfer.files.length)loadWOFiles(event.dataTransfer.files)">
-  <div class="src" style="color:#1a6b3a">📋 Cargar WO (opcional)</div>
+  <div class="src" style="color:var(--ok)">📋 Cargar WO (opcional)</div>
   <div class="hint">Para verificar si cada PO tiene WO creada · puedes subir 2 o más a la vez (ej. East y West)</div>
   <div class="fname" id="fn-wo">Haz clic o arrastra aquí · .xls / .xlsx · puedes subir varios juntos</div>
 </label>
@@ -260,10 +266,10 @@ tr.row-gone td{border-left:3px solid var(--border-strong);opacity:.55}
     <div class="nota-alert" id="notas-alert">
       <span style="font-size:16px">📝</span>
       <div class="nota-alert-text" id="notas-alert-text"></div>
-      <button style="font-size:13px;color:#7C3AED;cursor:pointer;background:none;border:none;padding:2px 6px;flex-shrink:0" onclick="this.parentElement.style.display='none'">✕</button>
+      <button style="font-size:13px;color:var(--note);cursor:pointer;background:none;border:none;padding:2px 6px;flex-shrink:0" onclick="this.parentElement.style.display='none'">✕</button>
     </div>
     <div class="stats" id="stats"></div>
-    <div style="margin-bottom:1rem"><div id="div-summary" style="display:none;background:var(--critl);border:1px solid #f09595;border-radius:8px;padding:.5rem 1rem;margin-bottom:.75rem;flex-wrap:wrap;gap:6px;align-items:center"></div>
+    <div style="margin-bottom:1rem"><div id="div-summary" style="display:none;background:var(--critl);border:1px solid var(--crit);border-radius:8px;padding:.5rem 1rem;margin-bottom:.75rem;flex-wrap:wrap;gap:6px;align-items:center"></div>
     </div>
   <div class="days-bar" id="days-bar">
     <span class="ds-title">Días en historial:</span>
@@ -311,6 +317,7 @@ tr.row-gone td{border-left:3px solid var(--border-strong);opacity:.55}
     <label>PO:</label>
     <input type="text" id="f-po" placeholder="Buscar PO..." oninput="applyF()">
     <button class="bclear" onclick="clearF()">Limpiar</button>
+    <button class="bclear" id="btn-compact" onclick="toggleCompact()" title="Filas más angostas para ver más POs sin hacer scroll">📏 Compacto</button>
     <span style="margin-left:auto;font-size:11px;color:var(--muted)" id="clbl"></span>
   </div>
 
@@ -398,6 +405,8 @@ var ORIGIN_META = {
   'Miami':{emoji:'🌴',bg:'color-mix(in srgb, #17A2B8 18%, transparent)',fg:'#17A2B8',dot:'#17A2B8'},
   'Xenia':{emoji:'⭐',bg:'color-mix(in srgb, #8E5FC9 18%, transparent)',fg:'#8E5FC9',dot:'#8E5FC9'}
 };
+// Ícono de región, reutilizado en el filtro, el Resumen y ahora también junto a cada fila de la tabla.
+var REGION_ICONS = {West:'🌊',NFC:'⭐',Houston:'🤠',East:'🌄'};
 function originBadge(origin){
   if(!origin) return '';
   var m=ORIGIN_META[origin]||{emoji:'',bg:'var(--pale)',fg:'var(--muted)',dot:'var(--muted)'};
@@ -475,11 +484,26 @@ var PG=0, PG_SIZE=50;
 var SORT_COL='', SORT_DIR=1;
 var SELECTED={};
 
+var COMPACT=false;
+function toggleCompact(){
+  COMPACT=!COMPACT;
+  try{ localStorage.setItem('dk_itn_compact', COMPACT?'1':'0'); }catch(e){}
+  applyCompactUI();
+}
+function applyCompactUI(){
+  var wrap=document.querySelector('.twrap');
+  var btn=document.getElementById('btn-compact');
+  if(wrap) wrap.classList.toggle('compact', COMPACT);
+  if(btn) btn.classList.toggle('on', COMPACT);
+}
+
 (function(){
   try{ var r=localStorage.getItem(HIST_KEY); if(r) HIST_DATA=JSON.parse(r); }catch(e){}
   if(!Array.isArray(HIST_DATA)) HIST_DATA=[];
   if(HIST_DATA.length>0) buildUI();
   autoLoadShared();
+  try{ COMPACT=localStorage.getItem('dk_itn_compact')==='1'; }catch(e){}
+  applyCompactUI();
 })();
 
 // Revisa si otro módulo (p.ej. el Comparador Kroger) ya subió un ITN o un WO
@@ -947,7 +971,7 @@ function buildTable(){
     '<div class="stat s-ok" onclick="toggleStatFilter(\'same\')" style="cursor:pointer"><div class="sl">✅ Sin cambio</div><div class="sv">'+nSame+'</div><div class="ss">todo igual</div></div>'+
     '<div class="stat s-done" onclick="toggleStatFilter(\'done\')" style="cursor:pointer"><div class="sl">📦 Entregados</div><div class="sv">'+nDone+'</div><div class="ss">ship date pasó</div></div>'+
     (nNoCar?'<div class="stat s-crit" onclick="toggleStatFilter(\'nocar\')" style="cursor:pointer"><div class="sl">🚚 Sin Carrier</div><div class="sv">'+nNoCar+'</div><div class="ss">ship date próxima</div></div>':'<div class="stat s-done" onclick="toggleStatFilter(\'gone\')" style="cursor:pointer"><div class="sl">❌ Eliminados</div><div class="sv">'+nGone+'</div><div class="ss">desaparecieron</div></div>')+
-    '<div class="stat" id="stat-nota-card" style="background:#EDE9FE;color:#4C1D95;border-top-color:#7C3AED;cursor:pointer" onclick="toggleStatFilter(\'nota\')"><div class="sl" style="color:#4C1D95">📝 Con nota</div><div class="sv" style="color:#4C1D95;font-size:13px;margin-top:4px">Ver POs</div><div class="ss" style="color:#7C3AED">clic para filtrar</div></div>';
+    '<div class="stat" id="stat-nota-card" style="background:color-mix(in srgb, var(--note) 14%, var(--white));color:var(--note);border-top-color:var(--note);cursor:pointer" onclick="toggleStatFilter(\'nota\')"><div class="sl" style="color:var(--note)">📝 Con nota</div><div class="sv" style="color:var(--note);font-size:13px;margin-top:4px">Ver POs</div><div class="ss" style="color:var(--note)">clic para filtrar</div></div>';
 
   // Division summary - critical POs by division
   var divCrit={};
@@ -1091,12 +1115,12 @@ function statusBadge(status, dQ, daysOverdue, noCar){
   }
   if(status==='done') return '<span class="delta done">📦 Entregado</span>';
   if(status==='gone') return '<span class="delta gone">❌ Eliminado</span>';
-  if(status==='new')  return '<span class="delta new">🆕 Nuevo</span>'+(noCar?'<span style="font-size:9px;margin-left:4px;background:#f0c040;color:#7a5500;padding:0 5px;border-radius:3px;font-weight:700">🚚 Sin carrier</span>':'');
+  if(status==='new')  return '<span class="delta new">🆕 Nuevo</span>'+(noCar?'<span style="font-size:9px;margin-left:4px;background:color-mix(in srgb, var(--warn) 16%, transparent);color:var(--warn);padding:0 5px;border-radius:3px;font-weight:700">🚚 Sin carrier</span>':'');
   if(status==='changed'){
     if(dQ>0) return '<span class="delta add">✅ +'+dQ+' ADD</span>';
     if(dQ<0) return '<span class="delta cancel">❌ '+dQ+' CANCEL</span>';
   }
-  var nc=noCar?'<span style="font-size:9px;margin-left:4px;background:#f0c040;color:#7a5500;padding:0 5px;border-radius:3px;font-weight:700">🚚 Sin carrier</span>':'';
+  var nc=noCar?'<span style="font-size:9px;margin-left:4px;background:color-mix(in srgb, var(--warn) 16%, transparent);color:var(--warn);padding:0 5px;border-radius:3px;font-weight:700">🚚 Sin carrier</span>':'';
   return '<span class="delta zero">✅</span>'+nc;
 }
 
@@ -1132,18 +1156,20 @@ function renderTable(){
     var r=page[i];
     var id='r'+(start+i);
     var exp=!!EXPANDED[id];
-    var div=r.origin?originBadge(r.origin)+' ':'';
+    var regIco=REGION_ICONS[r.region]?'<span title="'+r.region+'" style="margin-right:4px">'+REGION_ICONS[r.region]+'</span>':'';
+    var div=regIco;
+    div+=r.origin?originBadge(r.origin)+' ':'';
     div+=r.div?(ORIGIN_META[r.div]?originBadge(r.div):'<span class="dtag">'+r.div+'</span>'):(r.origin?'':'—');
     var sc=shipClass(r.ship);
     var shipCell=r.ship?'<span class="ship-date '+sc+'">'+r.ship+'</span>':'<span class="qty-empty">—</span>';
     var carrierCell=r.carrier?r.carrier:'<span class="pend">Pendiente</span>';
 
     var chkd=!!SELECTED[r.po];
-    var shipBadge=r.shipChanged?'<span style="font-size:9px;background:#fff0cc;border:1px solid #f0c040;border-radius:3px;padding:0 5px;color:#7a5500;font-weight:700;margin-left:4px">📅 Cambió</span>':'';
-    if(r.shipDelay>0) shipBadge+='<span style="font-size:9px;background:#faeeda;border:1px solid #f0c040;border-radius:3px;padding:0 5px;color:#854F0B;font-weight:700;margin-left:4px">📅 +'+r.shipDelay+'d</span>';
-    if(r.shipAdvance>0) shipBadge+='<span style="font-size:9px;background:#e2f5eb;border:1px solid #9fd4b0;border-radius:3px;padding:0 5px;color:#1a6b3a;font-weight:700;margin-left:4px">📅 -'+r.shipAdvance+'d</span>';
-    var woBadge=r.noWO?'<span style="font-size:9px;background:#fcebeb;border:1px solid #f09595;border-radius:3px;padding:0 5px;color:#991f1f;font-weight:700;margin-left:4px">❌ Sin WO</span>'
-              :(r.hasWO?'<span style="font-size:9px;background:#e2f5eb;border:1px solid #9fd4b0;border-radius:3px;padding:0 5px;color:#1a6b3a;font-weight:700;margin-left:4px">✅ WO</span>':'');
+    var shipBadge=r.shipChanged?'<span style="font-size:9px;background:color-mix(in srgb, var(--warn) 16%, transparent);border:1px solid color-mix(in srgb, var(--warn) 45%, transparent);border-radius:3px;padding:0 5px;color:var(--warn);font-weight:700;margin-left:4px">📅 Cambió</span>':'';
+    if(r.shipDelay>0) shipBadge+='<span style="font-size:9px;background:color-mix(in srgb, var(--warn) 16%, transparent);border:1px solid color-mix(in srgb, var(--warn) 45%, transparent);border-radius:3px;padding:0 5px;color:var(--warn);font-weight:700;margin-left:4px">📅 +'+r.shipDelay+'d</span>';
+    if(r.shipAdvance>0) shipBadge+='<span style="font-size:9px;background:color-mix(in srgb, var(--ok) 16%, transparent);border:1px solid color-mix(in srgb, var(--ok) 45%, transparent);border-radius:3px;padding:0 5px;color:var(--ok);font-weight:700;margin-left:4px">📅 -'+r.shipAdvance+'d</span>';
+    var woBadge=r.noWO?'<span style="font-size:9px;background:color-mix(in srgb, var(--danger) 16%, transparent);border:1px solid color-mix(in srgb, var(--danger) 45%, transparent);border-radius:3px;padding:0 5px;color:var(--danger);font-weight:700;margin-left:4px">❌ Sin WO</span>'
+              :(r.hasWO?'<span style="font-size:9px;background:color-mix(in srgb, var(--ok) 16%, transparent);border:1px solid color-mix(in srgb, var(--ok) 45%, transparent);border-radius:3px;padding:0 5px;color:var(--ok);font-weight:700;margin-left:4px">✅ WO</span>':'');
     html+='<tr class="'+(rowClsMap[r.status]||'row-ok')+(exp?' exp-main':'')+'">';
     html+='<td class="tc" onclick="event.stopPropagation()"><input type="checkbox" '+(chkd?'checked':'')+' onchange="toggleSel(\''+r.po+'\',this.checked)"></td>';
     html+='<td class="tl"><span class="po-cell">'+r.po+'</span>'+woBadge+'</td>';
@@ -1223,17 +1249,17 @@ function buildDetail(r,cols){
     if(isSkuGone||isSkuZero){ changeDayIdx=dayQtys.length-1; }
     else if(isSkuNew){ for(var ci=0;ci<dayQtys.length;ci++){ if(dayQtys[ci]!==null){changeDayIdx=ci;break;} } }
     else if(diff&&Math.abs(diff)>0){ changeDayIdx=dayQtys.length-1; }
-    var dBadge=isSkuZero?'<span style="font-size:9px;background:#F7C1C1;color:#791F1F;padding:2px 7px;border-radius:3px;font-weight:700;border:1px solid #F09595">CANCEL</span>'
-              :isSkuNew?'<span style="font-size:9px;background:#C0DD97;color:#27500A;padding:2px 7px;border-radius:3px;font-weight:700;border:1px solid #97C459">ADD</span>'
-              :isSkuGone?'<span style="font-size:9px;background:#F7C1C1;color:#791F1F;padding:2px 7px;border-radius:3px;font-weight:700;border:1px solid #F09595">CANCEL</span>'
-              :diff?'<span style="font-size:9px;background:'+(diff<0?'#FAEEDA':'#EAF3DE')+';color:'+(diff<0?'#633806':'#27500A')+';padding:0 6px;border-radius:3px;font-weight:700;border:1px solid '+(diff<0?'#EF9F27':'#97C459')+'">'+(diff>0?'+':'')+diff+'</span>'
+    var dBadge=isSkuZero?'<span style="font-size:9px;background:color-mix(in srgb, var(--danger) 16%, transparent);color:var(--danger);padding:2px 7px;border-radius:3px;font-weight:700;border:1px solid color-mix(in srgb, var(--danger) 45%, transparent)">CANCEL</span>'
+              :isSkuNew?'<span style="font-size:9px;background:color-mix(in srgb, var(--ok) 16%, transparent);color:var(--ok);padding:2px 7px;border-radius:3px;font-weight:700;border:1px solid color-mix(in srgb, var(--ok) 45%, transparent)">ADD</span>'
+              :isSkuGone?'<span style="font-size:9px;background:color-mix(in srgb, var(--danger) 16%, transparent);color:var(--danger);padding:2px 7px;border-radius:3px;font-weight:700;border:1px solid color-mix(in srgb, var(--danger) 45%, transparent)">CANCEL</span>'
+              :diff?'<span style="font-size:9px;background:'+(diff<0?'color-mix(in srgb, var(--warn) 16%, transparent)':'color-mix(in srgb, var(--ok) 16%, transparent)')+';color:'+(diff<0?'var(--warn)':'var(--ok)')+';padding:0 6px;border-radius:3px;font-weight:700;border:1px solid '+(diff<0?'color-mix(in srgb, var(--warn) 45%, transparent)':'color-mix(in srgb, var(--ok) 45%, transparent)')+'">'+(diff>0?'+':'')+diff+'</span>'
               :'<span style="color:var(--muted)">—</span>';
     tbl+='<tr class="'+rowCls+'"><td class="tl" style="font-family:monospace;font-size:10px">'+k+'</td><td class="tl">'+p.desc+'</td>';
     dayQtys.forEach(function(q,qi){
       var isChange=qi===changeDayIdx;
       if(q===null){
         if(isChange&&isSkuGone) tbl+='<td><span style="display:inline-block;font-family:monospace;font-weight:800;background:#E24B4A;border-radius:5px;padding:2px 8px;color:#fff;min-width:20px;text-align:center">—</span></td>';
-        else tbl+='<td style="color:#c5d5e5">—</td>';
+        else tbl+='<td style="color:var(--muted)">—</td>';
       } else if(isChange&&isSkuNew){
         tbl+='<td><span style="display:inline-block;font-family:monospace;font-weight:800;background:#3B8F1A;border-radius:5px;padding:2px 8px;color:#fff;min-width:20px;text-align:center">'+q+'</span></td>';
       } else if(isChange&&diff&&diff!==0){
@@ -1247,7 +1273,7 @@ function buildDetail(r,cols){
     tbl+='<td>'+dBadge+'</td></tr>';
   });
   tbl+='</tbody></table>';
-  var noteSec='<div style="margin-top:.75rem;padding-top:.75rem;border-top:1px dashed var(--border)">'    +'<div style="font-size:10px;font-weight:700;color:#4C1D95;text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px">📝 Notas</div>'    +'<div id="notas-list-'+r.po+'"></div>'    +'<div class="nota-new-wrap"><textarea id="nota-input-'+r.po+'" placeholder="Nueva nota..." rows="2"></textarea><button onclick="addNote(\''+r.po+'\')">+ Agregar</button></div>'    +'</div>';
+  var noteSec='<div style="margin-top:.75rem;padding-top:.75rem;border-top:1px dashed var(--border)">'    +'<div style="font-size:10px;font-weight:700;color:var(--note);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px">📝 Notas</div>'    +'<div id="notas-list-'+r.po+'"></div>'    +'<div class="nota-new-wrap"><textarea id="nota-input-'+r.po+'" placeholder="Nueva nota..." rows="2"></textarea><button onclick="addNote(\''+r.po+'\')">+ Agregar</button></div>'    +'</div>';
   return '<tr class="drow"><td colspan="'+cols+'"><div class="dinner">'+tbl+noteSec+'</div></td></tr>';
 }
 
@@ -1272,11 +1298,11 @@ function buildShipDD(dates){
   dates.forEach(function(d){
     var iso = toISO(d);
     var tag = '';
-    if(iso === today) tag = '<span style="font-size:9px;background:#e2f5eb;color:#1a6b3a;padding:1px 6px;border-radius:10px;margin-left:auto;font-weight:500">Hoy</span>';
-    else if(iso === tomorrowISO) tag = '<span style="font-size:9px;background:#fff8e1;color:#7a5500;padding:1px 6px;border-radius:10px;margin-left:auto;font-weight:500">Mañana</span>';
+    if(iso === today) tag = '<span style="font-size:9px;background:color-mix(in srgb, var(--ok) 16%, transparent);color:var(--ok);padding:1px 6px;border-radius:10px;margin-left:auto;font-weight:500">Hoy</span>';
+    else if(iso === tomorrowISO) tag = '<span style="font-size:9px;background:color-mix(in srgb, var(--warn) 16%, transparent);color:var(--warn);padding:1px 6px;border-radius:10px;margin-left:auto;font-weight:500">Mañana</span>';
     var chk = SHIP_SELECTED.has(d) ? 'checked' : '';
     html += '<div style="display:flex;align-items:center;gap:8px;padding:5px 10px;cursor:pointer;font-size:11px;color:var(--text)" onclick="toggleShipDate(&quot;'+d+'&quot;)">'
-      + '<input type="checkbox" '+chk+' style="accent-color:#1a5fa8;width:13px;height:13px;pointer-events:none">'
+      + '<input type="checkbox" '+chk+' style="accent-color:var(--blue);width:13px;height:13px;pointer-events:none">'
       + '<span>'+d+'</span>'+tag+'</div>';
   });
   items.innerHTML = html;
@@ -1315,8 +1341,8 @@ function updateShipLabel(){
   if(cnt) cnt.textContent = n + ' fecha'+(n!==1?'s':'');
   if(!lbl) return;
   if(n===0){ lbl.textContent='Todas las fechas'; if(btn) btn.style.background=''; if(btn) btn.style.color=''; if(btn) btn.style.borderColor=''; }
-  else if(n<=2){ lbl.textContent=Array.from(SHIP_SELECTED).sort().join(' · ').replace(/\/\d{4}/g,''); if(btn){btn.style.background='#deeaf7';btn.style.color='#1a5fa8';btn.style.borderColor='#1a5fa8';} }
-  else { lbl.textContent=n+' fechas selec.'; if(btn){btn.style.background='#deeaf7';btn.style.color='#1a5fa8';btn.style.borderColor='#1a5fa8';} }
+  else if(n<=2){ lbl.textContent=Array.from(SHIP_SELECTED).sort().join(' · ').replace(/\/\d{4}/g,''); if(btn){btn.style.background='color-mix(in srgb, var(--blue) 14%, transparent)';btn.style.color='var(--blue)';btn.style.borderColor='var(--blue)';} }
+  else { lbl.textContent=n+' fechas selec.'; if(btn){btn.style.background='color-mix(in srgb, var(--blue) 14%, transparent)';btn.style.color='var(--blue)';btn.style.borderColor='var(--blue)';} }
 }
 
 // Close dropdown when clicking outside
@@ -1433,12 +1459,12 @@ function renderNotes(po){
   var container=document.getElementById('notas-list-'+po);
   if(!container) return;
   var notes=getNotes(po);
-  if(!notes.length){ container.innerHTML='<div style="font-size:11px;color:#a0b4c8;margin-bottom:8px">Sin notas aún.</div>'; return; }
+  if(!notes.length){ container.innerHTML='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Sin notas aún.</div>'; return; }
   container.innerHTML=notes.map(function(n,i){
     return '<div class="nota-item'+(n.resolved?' resuelta':'')+'">'
       +'<div class="nota-check'+(n.resolved?' checked':'')+'" onclick="toggleNoteResolved(\''+po+'\','+i+')">'+(n.resolved?'✓':'')+'</div>'
       +'<div style="flex:1"><div class="nota-txt">'+escHtml(n.text)+'</div><div class="nota-date">'+n.date+'</div></div>'
-      +'<button onclick="deleteNote(\''+po+'\','+i+')" style="background:none;border:none;cursor:pointer;color:#c5d5e5;font-size:13px;padding:2px 4px;flex-shrink:0">✕</button>'
+      +'<button onclick="deleteNote(\''+po+'\','+i+')" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px;padding:2px 4px;flex-shrink:0">✕</button>'
       +'</div>';
   }).join('');
 }
@@ -1476,7 +1502,7 @@ function buildResumen(){
 
   var activeRows=_allRows.filter(function(r){return r.status!=='done';});
   var days2=['Dom','Lun','Mar','Mie','Jue','Vie','Sab'];
-  var regIcons={West:'🌊',NFC:'⭐',Houston:'🤠',East:'🌄'};
+  var regIcons=REGION_ICONS;
   var regOrder=['West','NFC','Houston','East'];
 
   // Build ship-date based index for week strip
@@ -1530,9 +1556,9 @@ function buildResumen(){
   sortedShips.slice(0,7).forEach(function(ship,si){
     var sd=shipDates[ship];
     var delta=sd.qty-sd.prevQty;
-    var borderTop=sd.crit>0?'#E24B4A':sd.chg>0?'#EF9F27':'#639922';
+    var borderTop=sd.crit>0?'var(--danger)':sd.chg>0?'var(--warn)':'var(--ok)';
     var alertTxt=sd.crit>0?(sd.crit+' críticos'):sd.chg>0?(sd.chg+' cambios'):'todo OK';
-    var alertCol=sd.crit>0?'#A32D2D':sd.chg>0?'#633806':'#27500A';
+    var alertCol=sd.crit>0?'var(--danger)':sd.chg>0?'var(--warn)':'var(--ok)';
     var dayName=''; try{var dd=new Date(toISO(ship)+'T12:00:00');dayName=days2[dd.getDay()];}catch(e){}
     var isFirst=si===0;
     weekHtml+='<div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-top:3px solid '+borderTop+';border-radius:var(--border-radius-md);padding:10px 8px;cursor:pointer;text-align:center" '
@@ -1552,8 +1578,8 @@ function buildResumen(){
     +'<div style="font-size:28px;font-weight:500;font-family:var(--font-mono);color:var(--color-text-primary);line-height:1" id="res-total-qty">—</div>'
     +'<div style="font-size:12px;color:var(--color-text-secondary);margin-top:4px" id="res-total-sub">cajas activas</div></div>'
     +'<div style="display:flex;gap:1.5rem">'
-    +'<div style="text-align:center"><div style="font-size:18px;font-weight:500;font-family:var(--font-mono);color:#A32D2D" id="res-crit">—</div><div style="font-size:10px;color:var(--color-text-secondary)">críticos</div></div>'
-    +'<div style="text-align:center"><div style="font-size:18px;font-weight:500;font-family:var(--font-mono);color:#633806" id="res-chg">—</div><div style="font-size:10px;color:var(--color-text-secondary)">cambios</div></div>'
+    +'<div style="text-align:center"><div style="font-size:18px;font-weight:500;font-family:var(--font-mono);color:var(--danger)" id="res-crit">—</div><div style="font-size:10px;color:var(--color-text-secondary)">críticos</div></div>'
+    +'<div style="text-align:center"><div style="font-size:18px;font-weight:500;font-family:var(--font-mono);color:var(--warn)" id="res-chg">—</div><div style="font-size:10px;color:var(--color-text-secondary)">cambios</div></div>'
     +'<div style="text-align:center"><div style="font-size:18px;font-weight:500;font-family:var(--font-mono);color:var(--color-text-primary)" id="res-ok">—</div><div style="font-size:10px;color:var(--color-text-secondary)">sin cambio</div></div>'
     +'</div></div>';
 
@@ -1583,7 +1609,7 @@ function selectShipDay(elOrShip){
   var sd=el._shipDates[ship];
   if(!sd) return;
   var days2=['Dom','Lun','Mar','Mie','Jue','Vie','Sab'];
-  var regIcons={West:'🌊',NFC:'⭐',Houston:'🤠',East:'🌄'};
+  var regIcons=REGION_ICONS;
   var regOrder=['West','NFC','Houston','East'];
 
   // Highlight selected day card
@@ -1618,22 +1644,32 @@ function selectShipDay(elOrShip){
     var nW=allPos.filter(function(p){return p.status==='changed';}).length;
     var nA=allPos.filter(function(p){return p.status==='new';}).length;
     var pills='';
-    if(nC) pills+='<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:#FCEBEB;color:#791F1F;font-weight:500">'+nC+' cancel</span> ';
-    if(nW) pills+='<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:#FAEEDA;color:#633806;font-weight:500">'+nW+' cambios</span> ';
-    if(nA) pills+='<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:#EAF3DE;color:#27500A;font-weight:500">'+nA+' add</span> ';
-    if(!nC&&!nW&&!nA) pills='<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:#EAF3DE;color:#27500A;font-weight:500">ok</span>';
+    if(nC) pills+='<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:color-mix(in srgb, var(--danger) 16%, transparent);color:var(--danger);font-weight:500">'+nC+' cancel</span> ';
+    if(nW) pills+='<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:color-mix(in srgb, var(--warn) 16%, transparent);color:var(--warn);font-weight:500">'+nW+' cambios</span> ';
+    if(nA) pills+='<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:color-mix(in srgb, var(--ok) 16%, transparent);color:var(--ok);font-weight:500">'+nA+' add</span> ';
+    if(!nC&&!nW&&!nA) pills='<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:color-mix(in srgb, var(--ok) 16%, transparent);color:var(--ok);font-weight:500">ok</span>';
     var pct=Math.round(rs.qty/(sd.qty||1)*100);
     var nOk=allPos.length-nC-nW-nA;
-    regHtml+='<div id="regcard-'+reg+'" style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:.875rem 1rem;cursor:pointer" onclick="selectRegion(this.dataset.reg,this.dataset.ship)" data-reg="'+reg+'" data-ship="'+ship+'">'
-      +'<div style="font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:.75rem">'+(regIcons[reg]||'📦')+' '+reg+'</div>'
+    // Origen dominante del día en esta región (p.ej. mayoría Vista en West, o mayoría Miami en NFC)
+    // usado solo para teñir sutilmente la tarjeta; no aplica a Houston/East, que no tienen origen.
+    var originCounts={};
+    allPos.forEach(function(p){ if(p.origin) originCounts[p.origin]=(originCounts[p.origin]||0)+1; });
+    var domOrigin=null, domCount=0;
+    Object.keys(originCounts).forEach(function(o){ if(originCounts[o]>domCount){domCount=originCounts[o];domOrigin=o;} });
+    var om=domOrigin?ORIGIN_META[domOrigin]:null;
+    var cardBg=om?('color-mix(in srgb, '+om.fg+' 7%, var(--color-background-primary))'):'var(--color-background-primary)';
+    var cardBorder=om?om.fg:'var(--color-border-tertiary)';
+    var originDot=om?'<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:'+om.fg+';margin-right:5px;vertical-align:middle" title="Mayoría '+domOrigin+'"></span>':'';
+    regHtml+='<div id="regcard-'+reg+'" data-bg="'+cardBg+'" data-border="'+cardBorder+'" style="background:'+cardBg+';border:0.5px solid '+cardBorder+';border-radius:var(--border-radius-lg);padding:.875rem 1rem;cursor:pointer" onclick="selectRegion(this.dataset.reg,this.dataset.ship)" data-reg="'+reg+'" data-ship="'+ship+'">'
+      +'<div style="font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:.75rem">'+originDot+(regIcons[reg]||'📦')+' '+reg+'</div>'
       +'<div style="font-size:28px;font-weight:500;font-family:var(--font-mono);color:var(--color-text-primary);line-height:1;margin-bottom:3px">'+allPos.length+'</div>'
       +'<div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:.75rem">POs activos</div>'
       +'<div style="display:flex;gap:12px">'
-      +'<div style="text-align:center"><div style="font-size:16px;font-weight:500;font-family:var(--font-mono);color:'+(nC>0?'#A32D2D':'var(--color-text-tertiary)')+'">'+nC+'</div><div style="font-size:9px;color:var(--color-text-secondary)">cancel</div></div>'
+      +'<div style="text-align:center"><div style="font-size:16px;font-weight:500;font-family:var(--font-mono);color:'+(nC>0?'var(--danger)':'var(--color-text-tertiary)')+'">'+nC+'</div><div style="font-size:9px;color:var(--color-text-secondary)">cancel</div></div>'
       +'<div style="width:1px;background:var(--color-border-tertiary)"></div>'
-      +'<div style="text-align:center"><div style="font-size:16px;font-weight:500;font-family:var(--font-mono);color:'+(nW>0?'#633806':'var(--color-text-tertiary)')+'">'+nW+'</div><div style="font-size:9px;color:var(--color-text-secondary)">cambios</div></div>'
+      +'<div style="text-align:center"><div style="font-size:16px;font-weight:500;font-family:var(--font-mono);color:'+(nW>0?'var(--warn)':'var(--color-text-tertiary)')+'">'+nW+'</div><div style="font-size:9px;color:var(--color-text-secondary)">cambios</div></div>'
       +'<div style="width:1px;background:var(--color-border-tertiary)"></div>'
-      +'<div style="text-align:center"><div style="font-size:16px;font-weight:500;font-family:var(--font-mono);color:'+(nOk>0?'#27500A':'var(--color-text-tertiary)')+'">'+nOk+'</div><div style="font-size:9px;color:var(--color-text-secondary)">ok</div></div>'
+      +'<div style="text-align:center"><div style="font-size:16px;font-weight:500;font-family:var(--font-mono);color:'+(nOk>0?'var(--ok)':'var(--color-text-tertiary)')+'">'+nOk+'</div><div style="font-size:9px;color:var(--color-text-secondary)">ok</div></div>'
       +'</div>'
       +'</div>';
   });
@@ -1648,7 +1684,7 @@ function selectRegion(reg, ship){
   var regions=el._regions;
   if(!regions[reg]||!regions[reg][ship]) return;
   var days2=['Dom','Lun','Mar','Mie','Jue','Vie','Sab'];
-  document.querySelectorAll('[id^="regcard-"]').forEach(function(c){c.style.background='var(--color-background-primary)';c.style.borderColor='';});
+  document.querySelectorAll('[id^="regcard-"]').forEach(function(c){c.style.background=c.dataset.bg||'var(--color-background-primary)';c.style.borderColor=c.dataset.border||'';});
   var rc=document.getElementById('regcard-'+reg);
   if(rc){rc.style.background='color-mix(in srgb, var(--c1) 14%, var(--white))';rc.style.borderColor='var(--c1)';}
   var rs=regions[reg][ship];
@@ -1668,10 +1704,10 @@ function selectRegion(reg, ship){
     var nA=dd.pos.filter(function(p){return p.status==='new';}).length;
     var did='rdiv'+(uid++);
     var deltaStr=delta===0?'—':(delta>0?'▲ +'+delta.toLocaleString():'▼ '+Math.abs(delta).toLocaleString());
-    var deltaCol=delta<0?'#A32D2D':delta>0?'#27500A':'var(--color-text-tertiary)';
-    var statusPill=nC?'<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:#FCEBEB;color:#791F1F;font-weight:500">'+nC+' cancel</span>'
-      :nW?'<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:#FAEEDA;color:#633806;font-weight:500">'+nW+' cambios</span>'
-      :'<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:#EAF3DE;color:#27500A;font-weight:500">ok</span>';
+    var deltaCol=delta<0?'var(--danger)':delta>0?'var(--ok)':'var(--color-text-tertiary)';
+    var statusPill=nC?'<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:color-mix(in srgb, var(--danger) 16%, transparent);color:var(--danger);font-weight:500">'+nC+' cancel</span>'
+      :nW?'<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:color-mix(in srgb, var(--warn) 16%, transparent);color:var(--warn);font-weight:500">'+nW+' cambios</span>'
+      :'<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:color-mix(in srgb, var(--ok) 16%, transparent);color:var(--ok);font-weight:500">ok</span>';
     var divMeta=ORIGIN_META[div];
     var divPillBg=divMeta?divMeta.bg:'var(--light)', divPillFg=divMeta?divMeta.fg:'var(--blue)';
     var divPillTxt=(divMeta&&divMeta.emoji?divMeta.emoji+' ':'')+div;
@@ -1696,13 +1732,13 @@ function selectRegion(reg, ship){
       totAyer+=p.prevQty; totHoy+=p.qty;
       var dq=p.qty-p.prevQty;
       var dqStr=dq===0?'<span style="color:var(--color-text-tertiary)">—</span>'
-        :(dq>0?'<span style="color:#27500A;font-weight:500">▲ +'+dq+'</span>'
-        :'<span style="color:#A32D2D;font-weight:500">▼ '+dq+'</span>');
-      var rowBg=p.status==='gone'?'#FEF5F5':p.status==='new'?'#F5FBF0':p.status==='changed'?'#FFFBF0':'';
-      var sb=p.status==='gone'?'<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:#FCEBEB;color:#791F1F;font-weight:500">cancel</span>'
-        :p.status==='new'?'<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:#EAF3DE;color:#27500A;font-weight:500">add</span>'
-        :p.status==='changed'?'<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:#FAEEDA;color:#633806;font-weight:500">cambio</span>'
-        :'<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:#EAF3DE;color:#27500A;font-weight:500">ok</span>';
+        :(dq>0?'<span style="color:var(--ok);font-weight:500">▲ +'+dq+'</span>'
+        :'<span style="color:var(--danger);font-weight:500">▼ '+dq+'</span>');
+      var rowBg=p.status==='gone'?'color-mix(in srgb, var(--danger) 10%, transparent)':p.status==='new'?'color-mix(in srgb, var(--ok) 10%, transparent)':p.status==='changed'?'color-mix(in srgb, var(--warn) 10%, transparent)':'';
+      var sb=p.status==='gone'?'<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:color-mix(in srgb, var(--danger) 16%, transparent);color:var(--danger);font-weight:500">cancel</span>'
+        :p.status==='new'?'<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:color-mix(in srgb, var(--ok) 16%, transparent);color:var(--ok);font-weight:500">add</span>'
+        :p.status==='changed'?'<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:color-mix(in srgb, var(--warn) 16%, transparent);color:var(--warn);font-weight:500">cambio</span>'
+        :'<span style="font-size:9px;padding:1px 6px;border-radius:4px;background:color-mix(in srgb, var(--ok) 16%, transparent);color:var(--ok);font-weight:500">ok</span>';
       var originTag=p.origin?' '+originBadge(p.origin):'';
       html+='<tr style="background:'+rowBg+';border-bottom:0.5px solid var(--color-border-tertiary)">'
         +'<td style="padding:5px 1.25rem;font-size:11px;font-family:var(--font-mono);font-weight:500;color:var(--color-text-primary)">'+p.po+originTag+'</td>'
@@ -1717,7 +1753,7 @@ function selectRegion(reg, ship){
       +'<td style="padding:5px 1.25rem;font-size:11px;font-weight:500">Total</td>'
       +'<td style="padding:5px 1.25rem;font-size:11px;font-family:var(--font-mono);text-align:right;font-weight:500">'+totAyer.toLocaleString()+'</td>'
       +'<td style="padding:5px 1.25rem;font-size:11px;font-family:var(--font-mono);text-align:right;font-weight:500">'+totHoy.toLocaleString()+'</td>'
-      +'<td style="padding:5px 1.25rem;font-size:11px;text-align:right;font-weight:500;color:'+(totDelta<0?'#A32D2D':totDelta>0?'#27500A':'var(--color-text-tertiary)')+'">'+( totDelta===0?'—':(totDelta>0?'▲ +':'▼ ')+Math.abs(totDelta).toLocaleString())+'</td>'
+      +'<td style="padding:5px 1.25rem;font-size:11px;text-align:right;font-weight:500;color:'+(totDelta<0?'var(--danger)':totDelta>0?'var(--ok)':'var(--color-text-tertiary)')+'">'+( totDelta===0?'—':(totDelta>0?'▲ +':'▼ ')+Math.abs(totDelta).toLocaleString())+'</td>'
       +'<td></td></tr>';
     html+='</tbody></table></div></div>';
   });
@@ -1755,9 +1791,9 @@ function filterResumen(){
   strip.innerHTML='';
   filtered.slice(0,7).forEach(function(ship){
     var sd=shipDates[ship];
-    var borderTop=sd.crit>0?'#E24B4A':sd.chg>0?'#EF9F27':'#639922';
+    var borderTop=sd.crit>0?'var(--danger)':sd.chg>0?'var(--warn)':'var(--ok)';
     var alertTxt=sd.crit>0?(sd.crit+' críticos'):sd.chg>0?(sd.chg+' cambios'):'todo OK';
-    var alertCol=sd.crit>0?'#A32D2D':sd.chg>0?'#633806':'#27500A';
+    var alertCol=sd.crit>0?'var(--danger)':sd.chg>0?'var(--warn)':'var(--ok)';
     var dayName=''; try{var d2=new Date(toISO(ship)+'T12:00:00');dayName=days2[d2.getDay()];}catch(e){}
     var div=document.createElement('div');
     div.id='daycard-'+ship.replace(/\//g,'-');
