@@ -9,7 +9,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 48 48%27%3E%3Cdefs%3E%3ClinearGradient id=%27g%27 x1=%270%27 y1=%271%27 x2=%271%27 y2=%270%27%3E%3Cstop offset=%270%27 stop-color=%27%23feda75%27/%3E%3Cstop offset=%27.3%27 stop-color=%27%23fa7e1e%27/%3E%3Cstop offset=%27.55%27 stop-color=%27%23d62976%27/%3E%3Cstop offset=%27.8%27 stop-color=%27%23962fbf%27/%3E%3Cstop offset=%271%27 stop-color=%27%234f5bd5%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2748%27 height=%2748%27 rx=%2712%27 fill=%27url(%23g)%27/%3E%3Cg fill=%27%23fff%27 transform=%27translate(6 6) scale(.75)%27%3E%3Cpath d=%27M24 24C24 15 18 8 13 8 8 8 8 14 8 16c0 5 7 8 16 8Z%27/%3E%3Cpath d=%27M24 24c9 0 16-6 16-11 0-5-6-5-8-5-5 0-8 7-8 16Z%27 opacity=%27.8%27/%3E%3Cpath d=%27M24 24c0 9 6 16 11 16 5 0 5-6 5-8 0-5-7-8-16-8Z%27/%3E%3Cpath d=%27M24 24c-9 0-16 6-16 11 0 5 6 5 8 5 5 0 8-7 8-16Z%27 opacity=%27.8%27/%3E%3C/g%3E%3C/svg%3E">
-<script src="shared-store.js?v=11"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="shared-store.js?v=14"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -426,12 +427,12 @@ details.guide[open] .tip-item{animation:pop .35s ease both}
           ondrop="event.preventDefault();this.classList.remove('dragging');if(event.dataTransfer.files[0])loadDayFile('itn',event.dataTransfer.files[0])">
           <i class="ti ti-file-spreadsheet" style="font-size:13px" aria-hidden="true"></i><span id="d-fn-itn">Subir ITN</span>
         </label>
-        <input type="file" id="inp-day-wo" accept=".xls,.xlsx" style="display:none" onchange="if(this.files&&this.files[0])loadDayFile('wo',this.files[0]);this.value=''">
+        <input type="file" id="inp-day-wo" accept=".xls,.xlsx" multiple style="display:none" onchange="if(this.files&&this.files.length)loadDayWO(this.files);this.value=''">
         <label for="inp-day-wo" class="d-chip wo" id="d-box-wo"
           ondragover="event.preventDefault();this.classList.add('dragging')"
           ondragleave="this.classList.remove('dragging')"
-          ondrop="event.preventDefault();this.classList.remove('dragging');if(event.dataTransfer.files[0])loadDayFile('wo',event.dataTransfer.files[0])">
-          <i class="ti ti-clipboard-list" style="font-size:13px" aria-hidden="true"></i><span id="d-fn-wo">Subir WO (opcional)</span>
+          ondrop="event.preventDefault();this.classList.remove('dragging');if(event.dataTransfer.files.length)loadDayWO(event.dataTransfer.files)">
+          <i class="ti ti-clipboard-list" style="font-size:13px" aria-hidden="true"></i><span id="d-fn-wo">Subir WO (uno o varios)</span>
         </label>
         <span class="d-status" id="d-status"></span>
       </div>
@@ -513,16 +514,16 @@ details.guide[open] .tip-item{animation:pop .35s ease both}
   </div>
 
   <!-- COMPARADOR -->
-  <iframe id="mod-comp" class="iframe-frame" src="kroger_comparador.html?v=11" style="display:none"></iframe>
+  <iframe id="mod-comp" class="iframe-frame" src="kroger_comparador.html?v=14" style="display:none"></iframe>
 
   <!-- SEGUIMIENTO -->
-  <iframe id="mod-seg" class="iframe-frame" src="itn_seguimiento.html?v=11" style="display:none"></iframe>
+  <iframe id="mod-seg" class="iframe-frame" src="itn_seguimiento.html?v=14" style="display:none"></iframe>
 
   <!-- ANÁLISIS WO -->
-  <iframe id="mod-wo" class="iframe-frame" src="kroger_wo_analisis.html?v=11" style="display:none"></iframe>
+  <iframe id="mod-wo" class="iframe-frame" src="kroger_wo_analisis.html?v=14" style="display:none"></iframe>
 
   <!-- LOGÍSTICA -->
-  <iframe id="mod-log" class="iframe-frame" src="logistica.html?v=11" style="display:none"></iframe>
+  <iframe id="mod-log" class="iframe-frame" src="logistica.html?v=14" style="display:none"></iframe>
 
   <!-- MI CUENTA -->
   <div id="mod-cuenta" style="display:none"><div class="mod-wrap">
@@ -693,12 +694,22 @@ function loadDayFile(type, file){
   reader.onload = function(e){
     try{
       if(!window.DKShared) throw new Error('shared-store.js no está cargado');
-      DKShared.save(type, {name:file.name}, e.target.result);
-      fnEl.textContent = file.name;
-      boxEl.classList.add('loaded');
-      var guess = type==='itn' ? guessDateFromFilename(file.name) : null;
-      var fechaTxt = guess ? ' Fecha detectada: '+guess+'.' : '';
-      status.textContent = '✓ '+(type==='itn'?'ITN':'WO')+' guardado — ya se está compartiendo con Comparador y Seguimiento ITN.'+fechaTxt;
+      status.textContent = 'Guardando '+file.name+'...';
+      // Se espera a que el archivo quede guardado de verdad antes de decir "✓"
+      Promise.resolve(DKShared.save(type, {name:file.name}, e.target.result)).then(function(ok){
+        if(ok===false){
+          fnEl.textContent = 'No se pudo guardar';
+          boxEl.classList.remove('loaded');
+          status.textContent = '✕ No se pudo guardar '+file.name+'. Intenta de nuevo o súbelo directo en el módulo.';
+          return;
+        }
+        fnEl.textContent = file.name;
+        boxEl.classList.add('loaded');
+        var guess = type==='itn' ? guessDateFromFilename(file.name) : null;
+        var fechaTxt = guess ? ' Fecha detectada: '+guess+'.' : '';
+        status.textContent = '✓ '+(type==='itn'?'ITN':'WO')+' guardado — ya se está compartiendo con Comparador y Seguimiento ITN.'+fechaTxt;
+        if(typeof updateDaySummary==='function') updateDaySummary();
+      });
     }catch(err){
       status.textContent = 'Error al guardar: '+err.message;
     }
@@ -1010,6 +1021,76 @@ function updateCoClock(){
 }
 updateCoClock();
 setInterval(updateCoClock,1000);
+
+// ---------------------------------------------------------------
+// WO del día: se pueden subir uno o VARIOS archivos (ej. East + West).
+// Se unifican en un solo libro (todas las columnas, sin filas repetidas),
+// igual que lo hace el Comparador, y ese libro unificado es el que se
+// comparte con Comparador y Seguimiento ITN.
+// ---------------------------------------------------------------
+function readWORows(buffer){
+  var wb=XLSX.read(buffer,{type:'array',cellDates:true});
+  var ws=wb.Sheets[wb.SheetNames[0]];
+  for(var h=0;h<=6;h++){
+    var tmp=XLSX.utils.sheet_to_json(ws,{defval:'',range:h});
+    if(!tmp.length) continue;
+    if(Object.keys(tmp[0]).some(function(c){ return /cust_po/i.test(String(c).trim()); })) return tmp;
+  }
+  return XLSX.utils.sheet_to_json(ws,{defval:''});
+}
+function woRowSig(r){
+  return Object.keys(r).sort().map(function(k){ var v=r[k]; return k+'='+(v instanceof Date?v.getTime():String(v).trim()); }).join('|');
+}
+function loadDayWO(fileList){
+  var files=Array.prototype.slice.call(fileList||[]).filter(function(f){ return /\.(xlsx?|xlsm|csv)$/i.test(f.name); });
+  var fnEl=document.getElementById('d-fn-wo'), boxEl=document.getElementById('d-box-wo'), status=document.getElementById('d-status');
+  if(!files.length){ status.textContent='Solo se aceptan archivos .xls / .xlsx'; return; }
+  if(files.length===1){ loadDayFile('wo',files[0]); return; }
+  if(!window.XLSX){ status.textContent='✕ No cargó la librería de Excel. Revisa la conexión y recarga la página.'; return; }
+  fnEl.textContent='Leyendo '+files.length+' WO...';
+  Promise.all(files.map(function(f){
+    return new Promise(function(res,rej){
+      var rd=new FileReader();
+      rd.onload=function(e){ res({name:f.name,buffer:e.target.result}); };
+      rd.onerror=function(){ rej(new Error('No se pudo leer '+f.name)); };
+      rd.readAsArrayBuffer(f);
+    });
+  })).then(function(list){
+    var all=[], seen={}, dupes=0;
+    list.forEach(function(f,fi){
+      var sigs={};
+      readWORows(f.buffer).forEach(function(r){
+        var sg=woRowSig(r);
+        if(fi>0 && seen[sg]){ dupes++; return; }
+        sigs[sg]=1; all.push(r);
+      });
+      Object.keys(sigs).forEach(function(k){ seen[k]=1; });
+    });
+    if(!all.length) throw new Error('los archivos WO están vacíos');
+    var wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(all,{cellDates:true}), 'WO');
+    var buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});
+    var name='WO unificado ('+list.length+' archivos).xlsx';
+    status.textContent='Guardando WO unificado...';
+    return Promise.resolve(DKShared.save('wo',{name:name},buf)).then(function(ok){
+      if(ok===false) throw new Error('no se pudo guardar');
+      fnEl.textContent=list.map(function(f){return f.name;}).join(' + ');
+      fnEl.title=fnEl.textContent;
+      boxEl.classList.add('loaded');
+      status.textContent='✓ '+list.length+' WO unificados ('+all.length+' filas'+(dupes?', '+dupes+' repetidas omitidas':'')+') — ya se está compartiendo con Comparador y Seguimiento ITN.';
+      if(typeof updateDaySummary==='function') updateDaySummary();
+    });
+  }).catch(function(err){
+    fnEl.textContent='Subir WO (uno o varios)';
+    boxEl.classList.remove('loaded');
+    status.textContent='✕ Error con los WO: '+err.message;
+  });
+}
+// Si un guardado falla (por ejemplo, sin espacio), se avisa en la barra
+window.addEventListener('dkshared:error',function(e){
+  var st=document.getElementById('d-status');
+  if(st && e.detail) st.textContent='✕ No se pudo guardar '+(e.detail.name||'')+': '+(e.detail.error||'');
+});
 </script>
 </body>
 </html>
