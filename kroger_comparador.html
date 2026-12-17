@@ -470,8 +470,21 @@ tr.row-ok td{border-left-color:var(--ok)}
 .cf:hover{border-color:var(--ink);background:var(--white)}
 .cf.on{background:var(--ink);border-color:var(--ink);color:var(--white)}
 .cmpttl{color:var(--ink)}
+.nb.typo{background:var(--warnl);color:var(--warn);border:1px solid rgba(194,124,0,.35)}
+.cmp td.typo{color:var(--warn)!important}
+.cmp tr.c-slot td.k{border-left-color:#e0a800}
 .cmp .shortv{font-size:9.5px;color:var(--danger);font-weight:700}
 .cmp td.k,.cmp td.ks{font-size:10.5px;letter-spacing:-.02em;padding-left:6px;padding-right:4px}
+
+.ugrid.compact{grid-template-columns:minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1.1fr)}
+.ugrid.compact .ubox{min-width:0}
+.ugrid.compact .ubox .src{font-size:9.5px}
+.uextra{display:inline-flex;gap:5px;align-items:center;margin-top:.4rem;flex:none}
+.ugrid.compact .uextra{margin-top:0}
+.ucount{font-size:10px;font-weight:700;background:var(--light);color:var(--ink);border-radius:10px;padding:1px 8px;white-space:nowrap}
+.ubtn{font-size:10px;padding:2px 8px;border:1px solid var(--border);border-radius:6px;background:var(--white);color:var(--text);cursor:pointer;font-family:inherit;white-space:nowrap}
+.ubtn:hover{border-color:var(--ink);color:var(--ink)}
+.ugrid.compact #box-wo::after,.ugrid.compact #box-fac::after{display:none}
 </style>
 </head>
 <body>
@@ -482,15 +495,17 @@ tr.row-ok td{border-left-color:var(--ok)}
   <button class="bexport" onclick="exportXLSX()" style="display:none" id="btnExport">⬇ Exportar Excel</button>
 </div>
 
-<input type="file" id="inp-itn" accept=".xls,.xlsx" style="display:none" onchange="if(this.files&&this.files[0])loadFile('itn',this.files[0]);this.value=''">
-<input type="file" id="inp-wo"  accept=".xls,.xlsx" style="display:none" onchange="if(this.files&&this.files[0])loadFile('wo', this.files[0]);this.value=''">
-<input type="file" id="inp-fac" accept=".xls,.xlsx" style="display:none" onchange="if(this.files&&this.files[0])loadFile('fac',this.files[0]);this.value=''">
+<input type="file" id="inp-itn" accept=".xls,.xlsx" style="display:none" onchange="loadFiles('itn',this.files,false);this.value=''">
+<input type="file" id="inp-wo"  accept=".xls,.xlsx" multiple style="display:none" onchange="loadFiles('wo',this.files,false);this.value=''">
+<input type="file" id="inp-fac" accept=".xls,.xlsx" multiple style="display:none" onchange="loadFiles('fac',this.files,false);this.value=''">
+<input type="file" id="inp-wo-add"  accept=".xls,.xlsx" multiple style="display:none" onchange="loadFiles('wo',this.files,true);this.value=''">
+<input type="file" id="inp-fac-add" accept=".xls,.xlsx" multiple style="display:none" onchange="loadFiles('fac',this.files,true);this.value=''">
 
 <div class="ugrid">
   <label class="ubox" id="box-itn" for="inp-itn"
     ondragover="event.preventDefault();this.style.borderColor='#2e7dd4'"
     ondragleave="this.style.borderColor=''"
-    ondrop="event.preventDefault();this.style.borderColor='';loadFile('itn',event.dataTransfer.files[0])">
+    ondrop="event.preventDefault();this.style.borderColor='';loadFiles('itn',event.dataTransfer.files,false)">
     <div class="src itn">📥 ITN — Pedidos (fuente principal)</div>
     <div class="hint">PO · S QTY · S COST · SHIP DATE · CARRIER</div>
     <div class="fname" id="fn-itn">Haz clic o arrastra aquí · .xls / .xlsx</div>
@@ -498,18 +513,18 @@ tr.row-ok td{border-left-color:var(--ok)}
   <label class="ubox" id="box-wo" for="inp-wo"
     ondragover="event.preventDefault();this.style.borderColor='#2e7dd4'"
     ondragleave="this.style.borderColor=''"
-    ondrop="event.preventDefault();this.style.borderColor='';loadFile('wo',event.dataTransfer.files[0])">
+    ondrop="event.preventDefault();this.style.borderColor='';loadFiles('wo',event.dataTransfer.files,false)">
     <div class="src wo">📋 WO — Órdenes de Trabajo</div>
     <div class="hint">cust_po · quantity · tot_price · Ship_date · Shipper</div>
-    <div class="fname" id="fn-wo">Haz clic o arrastra aquí · .xls / .xlsx</div>
+    <div class="fname" id="fn-wo">Haz clic o arrastra aquí · puedes subir East y West juntos</div>
   </label>
   <label class="ubox" id="box-fac" for="inp-fac"
     ondragover="event.preventDefault();this.style.borderColor='#2e7dd4'"
     ondragleave="this.style.borderColor=''"
-    ondrop="event.preventDefault();this.style.borderColor='';loadFile('fac',event.dataTransfer.files[0])">
+    ondrop="event.preventDefault();this.style.borderColor='';loadFiles('fac',event.dataTransfer.files,false)">
     <div class="src fac">🧾 Facturación</div>
     <div class="hint">PO# · Box No · Total By Line · Invoice · SHIP VIA</div>
-    <div class="fname" id="fn-fac">Haz clic o arrastra aquí · .xls / .xlsx</div>
+    <div class="fname" id="fn-fac">Haz clic o arrastra aquí · puedes subir East y West juntos</div>
   </label>
 </div>
 <div class="sbar" id="sbar"></div>
@@ -725,6 +740,8 @@ function cleanPO(po){ return String(po).replace(/\s+Ships.*$/i,'').trim(); }
 function normalizeCarrier(v){ return String(v||'').trim().toUpperCase(); }
 
 var FILES = {itn:null, wo:null, fac:null};
+var SRC_FILES={itn:[],wo:[],fac:[]};   // archivos cargados por fuente: [{name,size,buffer}]
+var MERGED={};                          // libro unificado (para compartir y descargar)
 
 // Al abrir esta página, revisa si ITN, WO o Facturación ya se subieron
 // en otro módulo (o en una carga anterior de este mismo) y los carga
@@ -745,62 +762,148 @@ var DATA = [], FILTERED = [], EXPANDED = {};
 var SORT_COL = '', SORT_DIR = 1;
 var PG = 0, PG_SIZE = 50;
 
-function loadFile(src, file){
-  sbar('Leyendo '+src.toUpperCase()+'...');
-  document.getElementById('fn-'+src).textContent = file.name;
-  var reader = new FileReader();
-  reader.onload = function(e){ processFile(src, e.target.result, file.name, true); };
-  reader.readAsArrayBuffer(file);
+// ===== Carga de archivos =====
+// WO y Facturación aceptan VARIOS archivos (ej. East + West): se leen todos y se
+// unifican internamente en uno solo antes de comparar. Con "+ Agregar" se suma un
+// archivo a los que ya están cargados, sin reemplazarlos.
+
+function loadFiles(src, fileList, append){
+  var files=Array.prototype.slice.call(fileList||[]).filter(function(f){ return /\.(xlsx?|xlsm|csv)$/i.test(f.name); });
+  if(!files.length) return;
+  if(src==='itn') files=files.slice(0,1);
+  sbar('Leyendo '+src.toUpperCase()+' ('+files.length+' archivo'+(files.length>1?'s':'')+')...');
+  Promise.all(files.map(function(f){
+    return new Promise(function(res,rej){
+      var rd=new FileReader();
+      rd.onload=function(e){ res({name:f.name,size:f.size,buffer:e.target.result}); };
+      rd.onerror=function(){ rej(new Error('No se pudo leer '+f.name)); };
+      rd.readAsArrayBuffer(f);
+    });
+  })).then(function(list){
+    var base=append?SRC_FILES[src].slice():[];
+    list.forEach(function(f){
+      // mismo archivo subido dos veces (mismo nombre y tamaño) → se ignora
+      if(!base.some(function(b){ return b.name===f.name&&b.size===f.size; })) base.push(f);
+    });
+    processFiles(src, base, true);
+  }).catch(function(err){ sbar('Error '+src+': '+err.message); });
+}
+function loadFile(src, file){ loadFiles(src,[file],false); }
+
+// Lee la primera hoja y detecta la fila de encabezados (puede no ser la primera)
+function readRows(src, buffer){
+  var wb = XLSX.read(buffer, {type:'array', cellDates:true});
+  var ws = wb.Sheets[wb.SheetNames[0]];
+  for(var h=0; h<=6; h++){
+    var tmp = XLSX.utils.sheet_to_json(ws, {defval:'', range:h});
+    if(!tmp.length) continue;
+    var cols = Object.keys(tmp[0]).map(function(c){ return String(c).trim(); });
+    if(src==='itn' && cols.some(function(c){ return /^PO$/i.test(c); })) return tmp;
+    if(src==='wo'  && cols.some(function(c){ return /cust_po/i.test(c); })) return tmp;
+    if(src==='fac' && cols.some(function(c){ return /^PO#$/i.test(c); })) return tmp;
+  }
+  return XLSX.utils.sheet_to_json(ws, {defval:''});
+}
+function rowSig(r){
+  return Object.keys(r).sort().map(function(k){ var v=r[k]; return k+'='+(v instanceof Date?v.getTime():String(v).trim()); }).join('|');
 }
 
-// buffer: ArrayBuffer del archivo · filename: nombre a mostrar
-// fromUser=true cuando lo sube la persona aquí mismo (se guarda para
-// que otros módulos lo usen); fromUser=false cuando se auto-carga un
-// archivo que ya subieron en otro módulo.
+// Carga compartida desde otro módulo (siempre llega como un solo archivo)
 function processFile(src, buffer, filename, fromUser){
-    try{
-      var wb = XLSX.read(buffer, {type:'array', cellDates:true});
-      var ws = wb.Sheets[wb.SheetNames[0]];
-      var rows = null;
-      for(var h=0; h<=6; h++){
-        var tmp = XLSX.utils.sheet_to_json(ws, {defval:'', range:h});
-        if(!tmp.length) continue;
-        var cols = Object.keys(tmp[0]).map(function(c){ return String(c).trim(); });
-        if(src==='itn' && cols.some(function(c){ return /^PO$/i.test(c); })){ rows=tmp; break; }
-        if(src==='wo'  && cols.some(function(c){ return /cust_po/i.test(c); })){ rows=tmp; break; }
-        if(src==='fac' && cols.some(function(c){ return /^PO#$/i.test(c); })){ rows=tmp; break; }
-      }
-      if(!rows) rows = XLSX.utils.sheet_to_json(ws, {defval:''});
-      FILES[src] = parseFile(src, rows);
-      document.getElementById('box-'+src).classList.add('loaded');
-      document.getElementById('fn-'+src).textContent = filename + (fromUser ? '' : ' (compartido desde otro modulo)');
-      if(window.DKShared && fromUser) DKShared.save(src, {name:filename}, buffer);
-      var n = Object.values(FILES).filter(Boolean).length;
-      document.getElementById('badge').textContent = n+' / 3 archivos cargados';
-      document.querySelector('.ugrid').classList.toggle('compact', n===3);
-      var dbg = src.toUpperCase()+' — '+FILES[src].length+' válidos';
-      if(src==='itn'||src==='wo'){
-        var byPre={};
-        FILES[src].forEach(function(r){
-          var po=r.po||r.cust_po||'';
-          PREFIXES.forEach(function(p){ if(po.indexOf(p)===0) byPre[p]=(byPre[p]||0)+1; });
-        });
-        var parts=Object.keys(byPre).map(function(p){return p+'='+byPre[p];});
-        if(parts.length) dbg+=' ['+parts.join(', ')+']';
-      }
-      sbar(dbg);
-      if(FILES.itn) build();
-    } catch(err){ sbar('Error '+src+': '+err.message); }
+  processFiles(src,[{name:filename,size:buffer?buffer.byteLength:0,buffer:buffer}],fromUser);
+}
+
+function processFiles(src, list, fromUser){
+  try{
+    var all=[], seen={}, dupes=0, perFile=[];
+    list.forEach(function(f,fi){
+      var rows=readRows(src,f.buffer), sigs={};
+      perFile.push(rows.length);
+      rows.forEach(function(r){
+        var sg=rowSig(r);
+        // fila idéntica que ya venía en OTRO archivo → no se suma dos veces
+        if(fi>0 && seen[sg]){ dupes++; return; }
+        sigs[sg]=1; all.push(r);
+      });
+      Object.keys(sigs).forEach(function(k){ seen[k]=1; });
+    });
+    SRC_FILES[src]=list;
+    FILES[src]=parseFile(src, all);
+
+    var multi=list.length>1;
+    var names=list.map(function(f){ return f.name; }).join(' + ');
+    if(multi){
+      var nwb=XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(nwb, XLSX.utils.json_to_sheet(all,{cellDates:true}), src==='wo'?'WO':'Facturacion');
+      var label=src==='wo'?'WO':'Facturacion';
+      MERGED[src]={name:label+' unificado ('+list.length+' archivos).xlsx', buffer:XLSX.write(nwb,{type:'array',bookType:'xlsx'})};
+    } else delete MERGED[src];
+
+    var box=document.getElementById('box-'+src);
+    box.classList.add('loaded');
+    var fn=document.getElementById('fn-'+src);
+    fn.textContent=names+(fromUser?'':' (compartido desde otro modulo)');
+    fn.title=multi?list.map(function(f,i){ return f.name+': '+perFile[i]+' filas'; }).join('\n'):names;
+    renderUploadExtras(src, multi, all.length, dupes);
+
+    // Se comparte con los otros módulos: si hay varios, se comparte el unificado
+    if(window.DKShared && fromUser){
+      if(multi) DKShared.save(src,{name:MERGED[src].name},MERGED[src].buffer);
+      else DKShared.save(src,{name:list[0].name},list[0].buffer);
+    }
+
+    var n = Object.values(FILES).filter(Boolean).length;
+    document.getElementById('badge').textContent = n+' / 3 archivos cargados';
+    document.querySelector('.ugrid').classList.toggle('compact', n===3);
+    var dbg = src.toUpperCase()+(multi?' — '+list.length+' archivos unificados ('+all.length+' filas)':'')+' — '+FILES[src].length+' válidos';
+    if(dupes) dbg+=' · ⚠ '+dupes+' fila(s) repetidas entre archivos (se contaron una sola vez)';
+    if(src==='itn'||src==='wo'){
+      var byPre={};
+      FILES[src].forEach(function(r){
+        var po=r.po||r.cust_po||'';
+        PREFIXES.forEach(function(p){ if(po.indexOf(p)===0) byPre[p]=(byPre[p]||0)+1; });
+      });
+      var parts=Object.keys(byPre).map(function(p){return p+'='+byPre[p];});
+      if(parts.length) dbg+=' ['+parts.join(', ')+']';
+    }
+    sbar(dbg);
+    if(FILES.itn) build();
+  } catch(err){ sbar('Error '+src+': '+err.message); }
+}
+
+// Botones dentro del cuadro: cantidad de archivos, "+ Agregar" y "Descargar unificado"
+function renderUploadExtras(src, multi, nrows, dupes){
+  if(src==='itn') return;
+  var box=document.getElementById('box-'+src);
+  var ex=box.querySelector('.uextra');
+  if(!ex){ ex=document.createElement('span'); ex.className='uextra'; box.appendChild(ex); }
+  var n=SRC_FILES[src].length;
+  ex.innerHTML=(multi?'<span class="ucount" title="'+nrows+' filas unificadas'+(dupes?' · '+dupes+' fila(s) que venían repetidas en los dos archivos se contaron una sola vez':'')+'">'+n+' archivos'+(dupes?' · '+dupes+' rep.':'')+'</span>':'')
+    +'<button type="button" class="ubtn" onclick="event.preventDefault();event.stopPropagation();document.getElementById(\'inp-'+src+'-add\').click()" title="Sumar otro archivo (ej. East o West) a los ya cargados">+ Agregar</button>'
+    +(multi?'<button type="button" class="ubtn" onclick="event.preventDefault();event.stopPropagation();downloadMerged(\''+src+'\')" title="Descargar los archivos unificados en un solo Excel">⬇ Unificado</button>':'');
+}
+function downloadMerged(src){
+  var m=MERGED[src]; if(!m) return;
+  var blob=new Blob([m.buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  var url=URL.createObjectURL(blob), a=document.createElement('a');
+  a.href=url; a.download=m.name; a.style.display='none';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); },1000);
 }
 
 // Normaliza slot/SKU para que hagan match aunque vengan escritos distinto:
 // quita espacios y ceros a la izquierda ("0070011" = "70011", "70011.0" = "70011").
 // Antes usaba parseFloat, que convertía "123-456" en "123" y podía cruzar slots distintos.
+// true si un slot numérico trae la letra O en lugar de cero (error de digitación)
+function slotTypo(id){ var t=String(id||'').replace(/[\s\u00a0]+/g,''); return /[oO]/.test(t) && /\d/.test(t) && /^[\doO]+(\.0+)?$/.test(t); }
+
 function normalizeKey(v){
   if(v===null||v===undefined||v==='') return '';
   if(typeof v==='number') return String(Math.round(v));
   var s=String(v).replace(/[\s\u00a0]+/g,'').toUpperCase();
   if(!s) return '';
+  // Slot numérico con la letra O digitada en vez de cero (ej. 1O81824OO2237 = 1081824002237)
+  if(/\d/.test(s) && /^[\dO]+(\.0+)?$/.test(s)) s=s.replace(/O/g,'0');
   if(/^\d+(\.0+)?$/.test(s)) return s.replace(/\.0+$/,'').replace(/^0+(?=\d)/,'');
   return s.replace(/[^A-Z0-9]/g,'').replace(/^0+(?=.)/,'');
 }
@@ -1025,6 +1128,8 @@ function build(){
       });
     }
     var numMiss=numMissCount>0;
+    var slotTypoCount=0;
+    itnProds.concat(woProds,facProds).forEach(function(p){ if(slotTypo(p.id)) slotTypoCount++; });
     // Monto: lo que importa es que el TOTAL facturado cubra el total del ITN.
     // Los decimales del precio unitario no importan; solo alerta si a la factura
     // le falta $1 o más frente al ITN (si factura igual o más, está bien).
@@ -1042,6 +1147,7 @@ function build(){
       if(dateDiff)  flags.push('date_diff');
       if(numMiss)   flags.push('sin_num');
       if(priceDiff) flags.push('price');
+      if(slotTypoCount) flags.push('slot_typo');
       if(dateFacDiff) flags.push('date_fac');
       if(!flags.length) flags.push('ok');
     }
@@ -1049,7 +1155,7 @@ function build(){
     records.push({
       cust_po:cpo, div:recDiv, origin:wi.origin||'',
       needNum:needNum, numMiss:numMiss, numMissCount:numMissCount,
-      priceDiff:priceDiff, priceShort:priceShort, dateFacDiff:dateFacDiff,
+      priceDiff:priceDiff, priceShort:priceShort, dateFacDiff:dateFacDiff, slotTypoCount:slotTypoCount,
       itn_qty:wi.qty, itn_amt:wi.amt, itn_date:iDate,
       itn_prods:itnProds, itn_carrier:iCarrier,
       wo_qty:ww?ww.qty:0, wo_amt:ww?ww.amt:0, wo_date:wDate,
@@ -1061,7 +1167,7 @@ function build(){
     });
   });
 
-  var ord=['sin_wo','sin_fac','diff_wo','diff_fac','sin_num','price','carrier','date_diff','date_fac','ok','canceled'];
+  var ord=['sin_wo','sin_fac','diff_wo','diff_fac','sin_num','slot_typo','price','carrier','date_diff','date_fac','ok','canceled'];
   records.sort(function(a,b){
     var ai=Math.min.apply(null,a.flags.map(function(f){return ord.indexOf(f);}).filter(function(i){return i>=0;}));
     var bi=Math.min.apply(null,b.flags.map(function(f){return ord.indexOf(f);}).filter(function(i){return i>=0;}));
@@ -1120,6 +1226,7 @@ var STATUS_DEFS=[
   {k:'sin_wo_fac',lbl:'Sin WO ni factura', ic:'❌', t:'danger', fn:function(r){return !r.hasWO&&!r.hasFAC&&!r.canceled;}},
   {k:'diff',     lbl:'Dif. Qty',           ic:'⚠️', t:'warn',   fn:function(r){return (r.qDW||r.qDF)&&!r.canceled;}},
   {k:'sin_num',  lbl:'SIN # Detail',       ic:'',   t:'num',    fn:function(r){return r.numMiss&&!r.canceled;}},
+  {k:'slot_typo',lbl:'Slot con letra O',  ic:'🔤', t:'warn',   fn:function(r){return r.slotTypoCount>0&&!r.canceled;}},
   {k:'price',    lbl:'Factura < ITN',      ic:'💲', t:'warn',   fn:function(r){return r.priceDiff&&!r.canceled;}},
   {k:'carrier',  lbl:'Carrier',            ic:'🚛', t:'warn',   fn:function(r){return r.carrierDiff&&!r.canceled;}},
   {k:'date_diff',lbl:'Fecha WO',           ic:'📅', t:'warn',   fn:function(r){return r.dateDiff&&!r.canceled;}},
@@ -1487,6 +1594,7 @@ function rowcls(r){
   if(r.canceled) return 'row-canceled';
   if(!r.hasWO||!r.hasFAC) return 'row-danger';
   if(r.qDW||r.qDF||r.carrierDiff||r.dateDiff||r.dateFacDiff||r.numMiss||r.priceDiff) return 'row-warn';
+  if(r.slotTypoCount) return 'row-warn';
   return 'row-ok';
 }
 
@@ -1507,6 +1615,7 @@ function spill(r){
   if(r.qDW)          p.push('<span class="pill warn">⚠️ Dif. WO</span>');
   if(r.qDF)          p.push('<span class="pill warn">⚠️ Dif. FAC</span>');
   if(r.numMiss)      p.push('<span class="pill num" title="'+r.numMissCount+' producto(s) facturados sin el número en el Detail">SIN # ('+r.numMissCount+')</span>');
+  if(r.slotTypoCount) p.push('<span class="pill warn" title="'+r.slotTypoCount+' slot(s) escritos con la letra O en vez de cero. Igual se cruzaron con el ITN.">🔤 Slot O≠0</span>');
   if(r.priceDiff)    p.push('<span class="pill price" title="Total factura '+fA(r.fac_amt)+' · Total ITN '+fA(r.itn_amt)+' · falta facturar '+fA(r.priceShort)+'">💲 −'+fA(r.priceShort)+'</span>');
   if(r.carrierDiff)  p.push('<span class="pill warn">🚛 Carrier</span>');
   if(r.dateDiff)     p.push('<span class="pill warn" title="ITN '+r.itn_date+' · WO '+r.wo_date+'">📅 Fecha WO</span>');
@@ -1644,6 +1753,7 @@ function slotData(r){
     if(f&&r.needNum&&(!names.length||names.some(function(n){return !detailHasNum(n);}))) flags.push('num');
     var short=(i&&f)?Math.round(((i.amt||0)-(f.amt||0))*100)/100:0;
     if(short>=1) flags.push('price');
+    if((i&&slotTypo(i.id))||(w&&slotTypo(w.id))||(f&&slotTypo(f.id))) flags.push('slot');
     if(f&&(names.length>1||!names.length)) flags.push('name');
     return {key:k,slot:slot,i:i,w:w,f:f,names:names,upI:upI,upW:upW,upF:upF,short:short,flags:flags};
   });
@@ -1657,7 +1767,7 @@ function buildCmp(r){
   if(!data.length) return '<div class="nodata" style="margin-top:.75rem">Sin productos para comparar</div>';
 
   var tid='cmp_'+r.cust_po.replace(/\W/g,'_');
-  var cnt={all:data.length,diff:0,name:0,miss:0,num:0,price:0};
+  var cnt={all:data.length,diff:0,name:0,miss:0,num:0,price:0,slot:0};
   var tot={iq:0,ia:0,wq:0,wa:0,fq:0,fa:0};
   var SP='<td class="sp"></td>';
 
@@ -1681,9 +1791,10 @@ function buildCmp(r){
     var all=names.join(' / ');
     return '<td class="nm tl '+g+'" data-s="'+esc(all)+'" title="'+esc(all)+'">'+html+'</td>';
   }
+  function typoTag(v){ return slotTypo(v)?'<div><span class="nb typo" title="Este slot tiene la letra O en vez de cero. Se cruzó igual por el número.">O ≠ 0</span></div>':''; }
   function slotCell(p,g){
     var v=p?(p.id||''):'';
-    return '<td class="ks gl '+g+'" data-s="'+esc(v)+'">'+(v?esc(v):'<span style="color:var(--muted)">—</span>')+'</td>';
+    return '<td class="ks gl '+g+(slotTypo(v)?' typo':'')+'" data-s="'+esc(v)+'">'+(v?esc(v)+typoTag(v):'<span style="color:var(--muted)">—</span>')+'</td>';
   }
 
   var rows=data.map(function(d,idx){
@@ -1700,7 +1811,7 @@ function buildCmp(r){
     }
     var cls=(idx%2?'z ':'')+flags.map(function(x){return 'c-'+x;}).join(' ');
     return '<tr class="'+cls+'" data-f="'+flags.join(' ')+'" onclick="this.classList.toggle(\'pin\')">'
-      +'<td class="k gi gl" data-s="'+esc(d.slot)+'">'+esc(d.slot)+'</td>'
+      +'<td class="k gi gl'+(slotTypo(i&&i.id)?' typo':'')+'" data-s="'+esc(d.slot)+'">'+esc(i?(i.id||d.slot):d.slot)+typoTag(i&&i.id)+'</td>'
       +nameCell(i,true,'No está en ITN','gi',false)
       +qtyDif(i,null,true,'gi')
       +'<td class="gi" data-s="'+(upI||'')+'"'+tip+'><span class="pup">'+(upI?'$'+upI.toFixed(2):'—')+'</span></td>'
@@ -1726,6 +1837,7 @@ function buildCmp(r){
     +'<span class="cmpttl">Productos por slot</span>'
     +'<button class="cf on" onclick="cmpFilter(this,\'all\')">Todos ('+cnt.all+')</button>'
     +(r.needNum?fb('num','SIN # en Detail',cnt.num,' cf-num'):'')
+    +(cnt.slot?fb('slot','🔤 Slot con letra O',cnt.slot):'')
     +fb('price','💲 Factura < ITN',cnt.price)
     +fb('diff','⚠️ Dif. Qty',cnt.diff)
     +fb('miss','❌ Faltantes',cnt.miss)
@@ -1822,6 +1934,7 @@ function exportXLSX(){
     if(r.qDW) p.push('Dif. WO');
     if(r.qDF) p.push('Dif. FAC');
     if(r.numMiss) p.push('SIN # Detail ('+r.numMissCount+')');
+    if(r.slotTypoCount) p.push('Slot con letra O ('+r.slotTypoCount+')');
     if(r.priceDiff) p.push('Factura < ITN (falta $'+r.priceShort.toFixed(2)+')');
     if(r.carrierDiff) p.push('Carrier');
     if(r.dateDiff) p.push('Fecha WO');
@@ -1832,7 +1945,7 @@ function exportXLSX(){
 
   var res=[['PO','División','Región','Origen','ITN Qty','ITN Monto','WO Qty','Dif. WO','WO Monto','FAC Qty','Dif. FAC','FAC Monto','Fecha ITN','Fecha WO','Fecha FAC','Carrier ITN','Shipper WO','Ship Via FAC','Órdenes WO','Facturas','Estado','Revisado','Fecha revisión','Nota']];
   var det=[['PO','División','Slot','ITN Descripción','ITN Qty','ITN P.Unit','WO Nombre','WO Qty','Dif. WO','FAC Detail','FAC Qty','Dif. FAC','FAC P.Unit','FAC Total','Factura(s)','Alertas']];
-  var ALERT={miss:'Faltante',diff:'Dif. Qty',num:'SIN # Detail',price:'Factura < ITN',name:'Varios nombres / sin Detail'};
+  var ALERT={miss:'Faltante',diff:'Dif. Qty',num:'SIN # Detail',price:'Factura < ITN',slot:'Slot con letra O',name:'Varios nombres / sin Detail'};
 
   FILTERED.forEach(function(r){
     var po=r.cust_po, rv=REV[po]||{};
