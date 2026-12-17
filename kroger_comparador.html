@@ -485,6 +485,18 @@ tr.row-ok td{border-left-color:var(--ok)}
 .ubtn{font-size:10px;padding:2px 8px;border:1px solid var(--border);border-radius:6px;background:var(--white);color:var(--text);cursor:pointer;font-family:inherit;white-space:nowrap}
 .ubtn:hover{border-color:var(--ink);color:var(--ink)}
 .ugrid.compact #box-wo::after,.ugrid.compact #box-fac::after{display:none}
+
+.filters input[type=date]{width:112px!important;padding:3px 4px!important}
+.filters{gap:5px!important;padding:.55rem .75rem}
+.filters select{max-width:104px}
+.filters input[type=text]{width:118px}
+.daynav{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:8px;overflow:hidden;height:28px;background:var(--white)}
+.daynav .dnav{border:none;background:var(--white);color:var(--ink);font-size:16px;line-height:1;width:26px;height:100%;cursor:pointer;font-family:inherit;padding:0 0 2px}
+.daynav .dnav:hover{background:var(--light)}
+.daynav #btn-hoy{border:none!important;border-left:1px solid var(--border)!important;border-right:1px solid var(--border)!important;border-radius:0!important;height:100%;font-weight:700;color:var(--ink)!important;min-width:92px;background:var(--white)}
+.daynav #btn-hoy.on{background:var(--ink)!important;color:var(--white)!important}
+.daynav #btn-hoy .dcount{font-size:10px;font-weight:700;background:rgba(255,255,255,.2);border-radius:8px;padding:0 6px;margin-left:3px}
+.daynav #btn-hoy:not(.on) .dcount{background:var(--light)}
 </style>
 </head>
 <body>
@@ -541,7 +553,7 @@ tr.row-ok td{border-left-color:var(--ok)}
 
   <div class="filters">
     <select id="f-st" onchange="applyF()" style="display:none"></select>
-    <label>Ship Date:</label>
+    <label>Ship:</label>
     <div style="position:relative;display:inline-block" id="ship-dd-wrap">
       <button id="ship-dd-btn" onclick="toggleShipDD()" style="font-size:11px;padding:4px 10px;border:0.5px solid var(--border);border-radius:6px;background:var(--white);color:var(--text);height:28px;cursor:pointer;font-family:inherit;min-width:128px;display:flex;align-items:center;justify-content:space-between;gap:6px">
         <span id="ship-dd-label">Todas las fechas</span><span style="font-size:9px;color:var(--muted)" id="ship-dd-arrow">▼</span>
@@ -554,11 +566,14 @@ tr.row-ok td{border-left-color:var(--ok)}
         </div>
       </div>
     </div>
-    <label>Rango:</label>
     <input type="date" id="f-from" onchange="applyF()" style="font-size:11px;padding:3px 7px;border:0.5px solid var(--border);border-radius:6px;background:var(--white);color:var(--text);height:28px;font-family:inherit">
     <span style="color:var(--muted)">–</span>
     <input type="date" id="f-to" onchange="applyF()" style="font-size:11px;padding:3px 7px;border:0.5px solid var(--border);border-radius:6px;background:var(--white);color:var(--text);height:28px;font-family:inherit">
-    <button id="btn-hoy" class="bclear" onclick="toggleToday()" style="color:var(--blue);font-weight:700;border-color:var(--blue)">📅 Ver hoy</button>
+    <span class="daynav">
+      <button class="dnav" onclick="shiftDay(-1)" title="Día anterior">‹</button>
+      <button id="btn-hoy" class="bclear" onclick="toggleToday()" title="Ver un solo día · clic de nuevo para quitar">📅 Ver hoy</button>
+      <button class="dnav" onclick="shiftDay(1)" title="Día siguiente">›</button>
+    </span>
     <label>Región:</label>
     <select id="f-reg" onchange="onRegionChange()">
       <option value="">Todas</option>
@@ -1382,7 +1397,7 @@ function applyF(){
   applySortToFiltered();
   PG=0;
   document.getElementById('clbl').textContent=FILTERED.length+' de '+DATA.length+' POs';
-  saveFilters();
+  saveFilters(); updateDayBtn();
   renderStatusChips(); renderActiveChips();
   renderStats(); renderTable();
 }
@@ -1546,24 +1561,51 @@ document.addEventListener('click', function(e){
 
 function toggleStatFilter(key){ setStatus(key); }
 
+function isoAdd(iso,n){ var d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+
+// "Ver hoy": muestra un solo día (el primer día con despachos desde hoy). Clic de nuevo lo quita.
 function toggleToday(){
-  HOY_ACTIVE=!HOY_ACTIVE;
-  var btn=document.getElementById('btn-hoy');
-  if(btn){ btn.style.background=HOY_ACTIVE?'var(--blue)':'var(--light)'; btn.style.color=HOY_ACTIVE?'#fff':'var(--blue)'; }
-  if(HOY_ACTIVE){
-    var today=todayISO();
-    var dates=DATA.map(function(r){return r.itn_date;}).filter(Boolean);
-    var isos=dates.map(function(d){return toISO(d);}).filter(function(d){return d>=today;}).sort();
-    var best=isos[0];
-    if(best){
-      var ff=document.getElementById('f-from'); if(ff) ff.value=best;
-      var ft=document.getElementById('f-to'); if(ft) ft.value=best;
-    }
-  } else {
-    var ff=document.getElementById('f-from'); if(ff) ff.value='';
-    var ft=document.getElementById('f-to'); if(ft) ft.value='';
-  }
+  var ff=document.getElementById('f-from'), ft=document.getElementById('f-to');
+  if(ff.value && ff.value===ft.value){ ff.value=''; ft.value=''; HOY_ACTIVE=false; applyF(); return; }
+  var today=todayISO();
+  var isos=DATA.map(function(r){return toISO(r.itn_date);}).filter(function(d){return d&&d>=today;}).sort();
+  var day=isos[0]||today;
+  ff.value=day; ft.value=day; HOY_ACTIVE=true;
   applyF();
+}
+
+// Flechas ‹ ›: mueven el día que se está viendo al anterior / siguiente.
+// Si no hay un día elegido, arrancan desde hoy (› = mañana, ‹ = ayer). Si hay un rango, parten del "Desde".
+function shiftDay(n){
+  var ff=document.getElementById('f-from'), ft=document.getElementById('f-to');
+  var base=ff.value||ft.value||todayISO();
+  var day=isoAdd(base,n);
+  ff.value=day; ft.value=day; HOY_ACTIVE=true;
+  applyF();
+}
+
+// Etiqueta del botón: Hoy / Mañana / Ayer / "Vie 19 Dic" cuando se ve un solo día
+function updateDayBtn(){
+  var btn=document.getElementById('btn-hoy'); if(!btn) return;
+  var ff=document.getElementById('f-from').value, ft=document.getElementById('f-to').value;
+  btn.style.background=''; btn.style.color='';
+  if(ff && ff===ft){
+    var t=todayISO(), lbl;
+    if(ff===t) lbl='Hoy';
+    else if(ff===isoAdd(t,1)) lbl='Mañana';
+    else if(ff===isoAdd(t,-1)) lbl='Ayer';
+    else {
+      var d=new Date(ff+'T12:00:00');
+      var dias=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'], meses=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+      lbl=dias[d.getDay()]+' '+d.getDate()+' '+meses[d.getMonth()];
+    }
+    var n=DATA.filter(function(r){ return toISO(r.itn_date)===ff; }).length;
+    btn.innerHTML='📅 '+lbl+' <span class="dcount">'+n+'</span>';
+    btn.classList.add('on');
+  } else {
+    btn.innerHTML='📅 Ver hoy';
+    btn.classList.remove('on');
+  }
 }
 
 function todayISO(){
