@@ -88,6 +88,13 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--bg)
 .filters select,.filters input[type=text]{font-size:11px;padding:4px 8px;border:0.5px solid var(--border);border-radius:8px;background:var(--white);color:var(--text);height:28px;font-family:inherit}
 .filters input[type=text]{width:150px}
 .bclear{font-size:11px;padding:4px 12px;border:0.5px solid var(--border);border-radius:8px;background:var(--white);color:var(--muted);cursor:pointer;height:28px;font-family:inherit}
+.daynav{display:inline-flex;align-items:center;border:0.5px solid var(--border);border-radius:8px;overflow:hidden;height:28px;background:var(--white)}
+.daynav .dnav{border:none;background:var(--white);color:var(--navy);font-size:16px;line-height:1;width:26px;height:100%;cursor:pointer;font-family:inherit;padding:0 0 2px}
+.daynav .dnav:hover{background:var(--light)}
+.daynav #btn-hoy{border:none;border-left:0.5px solid var(--border);border-right:0.5px solid var(--border);border-radius:0;height:100%;font-weight:700;color:var(--blue);min-width:92px;background:var(--white);cursor:pointer;font-family:inherit;font-size:11px;padding:0 10px}
+.daynav #btn-hoy.on{background:var(--c1);color:#fff}
+.daynav #btn-hoy .dcount{font-size:10px;font-weight:700;background:rgba(255,255,255,.25);border-radius:8px;padding:0 6px;margin-left:3px}
+.daynav #btn-hoy:not(.on) .dcount{background:var(--light)}
 .twrap{background:var(--white);border:0.5px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
 .tscroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:11.5px}
@@ -280,7 +287,11 @@ tr.row-gone td{border-left:3px solid var(--border-strong);opacity:.55}
     <input type="date" id="f-from" onchange="applyF()" style="font-size:11px;padding:3px 7px;border:0.5px solid var(--border);border-radius:6px;background:var(--white);color:var(--text);height:28px;font-family:inherit">
     <label>Hasta:</label>
     <input type="date" id="f-to" onchange="applyF()" style="font-size:11px;padding:3px 7px;border:0.5px solid var(--border);border-radius:6px;background:var(--white);color:var(--text);height:28px;font-family:inherit">
-    <button id="btn-hoy" class="bclear" onclick="toggleToday()" style="color:var(--blue);font-weight:700;border-color:var(--blue)">📅 Ver hoy</button>
+    <span class="daynav">
+      <button class="dnav" onclick="shiftDay(-1)" title="Día anterior">‹</button>
+      <button id="btn-hoy" onclick="toggleToday()" title="Ver un solo día · clic de nuevo para quitar">📅 Ver hoy</button>
+      <button class="dnav" onclick="shiftDay(1)" title="Día siguiente">›</button>
+    </span>
     <label>Día ITN:</label>
     <select id="f-day" onchange="applyF()">
       <option value="">Todos</option>
@@ -454,6 +465,7 @@ function todayISO(){
   var t=new Date();
   return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
 }
+function isoAdd(iso,n){ var d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 
 var HIST_DATA=[], FILTERED=[], EXPANDED={}, _allRows=[];
 var WO_POS={};
@@ -1039,13 +1051,14 @@ function applyF(){
   });
   PG=0;
   document.getElementById('clbl').textContent=FILTERED.length+' POs';
+  updateDayBtn();
   renderTable();
 }
 
 function clearF(){
   STAT_FILTER='';
   document.querySelectorAll('#stats .stat').forEach(function(el){ el.style.outline=''; el.style.opacity='1'; });
-  HOY_ACTIVE=false;var bh=document.getElementById('btn-hoy');if(bh){bh.style.background='var(--light)';bh.style.color='var(--blue)';}
+  HOY_ACTIVE=false;
   var ff=document.getElementById('f-from');if(ff)ff.value='';
   var ft=document.getElementById('f-to');if(ft)ft.value='';
   ['f-day','f-reg','f-div','f-origin'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
@@ -1319,20 +1332,48 @@ document.addEventListener('click', function(e){
 });
 
 var HOY_ACTIVE=false;
+// "Ver hoy": muestra un solo día (el primer día con despachos desde hoy en
+// adelante). Clic de nuevo sobre el mismo día lo quita.
 function toggleToday(){
-  HOY_ACTIVE=!HOY_ACTIVE;
-  var btn=document.getElementById('btn-hoy');
-  if(btn){btn.style.background=HOY_ACTIVE?'var(--blue)':'var(--light)';btn.style.color=HOY_ACTIVE?'#fff':'var(--blue)';}
-  if(HOY_ACTIVE){
-    var today=todayISO();
-    var dates=(_allRows||[]).map(function(r){return r.ship;}).filter(Boolean);
-    var best=dates.filter(function(d){return toISO(d)>=today;}).sort(function(a,b){return toISO(a)<toISO(b)?-1:1;})[0];
-    if(best){var ff=document.getElementById('f-from');if(ff)ff.value=toISO(best);var ft=document.getElementById('f-to');if(ft)ft.value=toISO(best);}
-  } else {
-    var ff=document.getElementById('f-from');if(ff)ff.value='';
-    var ft=document.getElementById('f-to');if(ft)ft.value='';
-  }
+  var ff=document.getElementById('f-from'), ft=document.getElementById('f-to');
+  if(ff.value && ff.value===ft.value){ ff.value=''; ft.value=''; HOY_ACTIVE=false; applyF(); return; }
+  var today=todayISO();
+  var dates=(_allRows||[]).map(function(r){return r.ship?toISO(r.ship):'';}).filter(Boolean);
+  var best=dates.filter(function(d){return d>=today;}).sort()[0]||today;
+  ff.value=best; ft.value=best; HOY_ACTIVE=true;
   applyF();
+}
+// Flechas ‹ ›: mueven el día que se está viendo al anterior / siguiente.
+// Si no hay un día elegido, arrancan desde hoy. Si hay un rango, parten del "Desde".
+function shiftDay(n){
+  var ff=document.getElementById('f-from'), ft=document.getElementById('f-to');
+  var base=ff.value||ft.value||todayISO();
+  var day=isoAdd(base,n);
+  ff.value=day; ft.value=day; HOY_ACTIVE=true;
+  applyF();
+}
+// Etiqueta del botón: Hoy / Mañana / Ayer / "Vie 19 Dic" cuando se ve un solo día,
+// con la cantidad de POs que embarcan ese día.
+function updateDayBtn(){
+  var btn=document.getElementById('btn-hoy'); if(!btn) return;
+  var ff=(document.getElementById('f-from')||{}).value, ft=(document.getElementById('f-to')||{}).value;
+  if(ff && ff===ft){
+    var t=todayISO(), lbl;
+    if(ff===t) lbl='Hoy';
+    else if(ff===isoAdd(t,1)) lbl='Mañana';
+    else if(ff===isoAdd(t,-1)) lbl='Ayer';
+    else {
+      var d=new Date(ff+'T12:00:00');
+      var dias=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'], meses=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+      lbl=dias[d.getDay()]+' '+d.getDate()+' '+meses[d.getMonth()];
+    }
+    var n=(_allRows||[]).filter(function(r){ return r.ship&&toISO(r.ship)===ff; }).length;
+    btn.innerHTML='📅 '+lbl+' <span class="dcount">'+n+'</span>';
+    btn.classList.add('on');
+  } else {
+    btn.innerHTML='📅 Ver hoy';
+    btn.classList.remove('on');
+  }
 }
 function setToday(){
   var today=todayISO();
