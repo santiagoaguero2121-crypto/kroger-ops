@@ -453,6 +453,20 @@ function isKroger(po){
   return PREFIXES.some(function(p){ return po.indexOf(p)===0; });
 }
 function cleanVal(v){ return String(v||'').replace(/\xa0/g,'').trim(); }
+// La columna de fecha de embarque a veces llega como objeto Date real (cuando Excel
+// la formatea como fecha, por el cellDates:true del lector), y no como texto MM/DD/YYYY.
+// Si se usara cleanVal() tal cual, String(Date) imprime algo como
+// "Fri Dec 18 2026 00:00:00 GMT-0500 (hora estándar de Colombia)" en vez de la fecha limpia.
+// Se usan los getters UTC (no los locales) porque SheetJS arma esa fecha asumiendo UTC,
+// así que da igual en qué zona horaria esté el navegador de quien lo abre.
+function shipDateStr(v){
+  if(v instanceof Date){
+    if(isNaN(v.getTime())) return '';
+    var m=v.getUTCMonth()+1, d=v.getUTCDate(), y=v.getUTCFullYear();
+    return (m<10?'0':'')+m+'/'+(d<10?'0':'')+d+'/'+y;
+  }
+  return cleanVal(v);
+}
 function num(v){ var n=parseFloat(cleanVal(v)); return isNaN(n)?0:n; }
 function cleanKey(k){ return String(k||'').replace(/^'+|'+$/g,'').trim(); }
 function fc(obj,pat){ return Object.keys(obj).find(function(k){ return pat.test(cleanKey(k)); })||''; }
@@ -587,7 +601,7 @@ function processITN(buffer, filename, fromUser){
         if(st.indexOf('CANCEL')>=0) return;
         var qty=num(r[colQTY]);
         var amt=num(r[colAMT]);
-        var ship=cleanVal(r[colSHP]);
+        var ship=shipDateStr(r[colSHP]);
         var rwh=cleanVal(r[colRWH]);
         var swh=cleanVal(r[colSWH]);
         var carrier=cleanVal(r[colCAR]);
@@ -722,10 +736,14 @@ function renderWOBox(fromUser){
   }
   box.classList.add('loaded');
   var names=WO_FILES.map(function(f){ return escHtml(f.name); }).join(' + ');
-  fn.innerHTML = names
+  fn.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap">'
+    + '<span>'+names
     + (fromUser ? '' : ' (compartido desde otro modulo)')
     + (WO_FILES.length>1 ? ' <span style="opacity:.7">\u00b7 '+WO_FILES.length+' archivos</span>' : '')
-    + ' <span onclick="event.preventDefault();event.stopPropagation();clearWO()" title="Quitar los WO cargados" style="cursor:pointer;color:var(--danger);font-weight:700;margin-left:6px">\u2715</span>';
+    + '</span>'
+    + '<button type="button" onclick="event.preventDefault();event.stopPropagation();clearWO()" title="Quita los WO cargados para subir uno actualizado" '
+    + 'style="font-size:11px;font-weight:700;font-style:normal;color:var(--danger);background:color-mix(in srgb, var(--danger) 12%, transparent);border:1px solid color-mix(in srgb, var(--danger) 40%, transparent);border-radius:6px;padding:3px 10px;cursor:pointer;font-family:inherit">\u2715 Limpiar WO</button>'
+    + '</div>';
 }
 
 function clearWO(){
