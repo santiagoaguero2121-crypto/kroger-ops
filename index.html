@@ -326,6 +326,14 @@ details.guide[open] .tip-item{animation:pop .35s ease both}
 .sum-chip.bad{color:#ff8a94;border-color:rgba(255,138,148,.35)}
 .sum-chip.link{cursor:pointer}
 .sum-chip.link:hover{background:rgba(255,255,255,.14)}
+
+/* ================= Reloj Colombia ================= */
+.hero-clock{position:absolute;top:1.5rem;right:1.8rem;text-align:right;z-index:1}
+.hc-time{font-size:30px;font-weight:800;color:#fff;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1;display:flex;align-items:baseline;justify-content:flex-end;gap:3px}
+.hc-sec{font-size:14px;font-weight:700;color:rgba(255,255,255,.45);min-width:18px;text-align:left}
+.hc-ap{font-size:12px;font-weight:700;margin-left:4px;padding:3px 7px;border-radius:6px;background:var(--ig);color:#fff;letter-spacing:.04em}
+.hc-lbl{font-size:10.5px;font-weight:600;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.12em;margin-top:6px}
+@media(max-width:700px){.hero-clock{position:static;text-align:left;margin-bottom:12px}.hc-time{justify-content:flex-start}}
 </style>
 </head>
 <body>
@@ -356,7 +364,7 @@ details.guide[open] .tip-item{animation:pop .35s ease both}
     </div>
     <button class="login-btn" id="btn-login"><i class="ti ti-login" style="font-size:15px" aria-hidden="true"></i> Ingresar</button>
     <div class="login-err" id="login-err">Usuario o contraseña incorrectos</div>
-    <div class="login-footer"><p><strong>Distribución Kroger Floral</strong><br>Fort Gillem · Atlanta, GA</p></div>
+    <div class="login-footer"><p><strong>Distribución Kroger</strong><br><span id="login-date"></span></p></div>
   </div>
 </div>
 
@@ -395,9 +403,10 @@ details.guide[open] .tip-item{animation:pop .35s ease both}
     <div class="hero-banner">
       <div class="hero-main">
         <div class="hero-flowers"><i class="ti ti-flower" aria-hidden="true"></i></div>
-        <div class="hero-tag"><span id="hero-day">Kroger Floral Partner · Fort Gillem</span></div>
+        <div class="hero-clock" aria-live="off"><div class="hc-time"><span id="co-hm">--:--</span><span class="hc-sec" id="co-sec">00</span><span class="hc-ap" id="co-ap"></span></div><div class="hc-lbl">Hora Colombia</div></div>
+        <div class="hero-tag"><span id="hero-day"></span></div>
         <div class="hero-title"><i class="ti ti-sun hero-time-ic" id="hero-time-ic" aria-hidden="true"></i><span class="hero-greet" id="hero-greet">Bienvenido</span><span id="banner-name"></span></div>
-        <div class="hero-sub" id="hero-summary">Centro de operaciones para pedidos, comparación y seguimiento de distribución floral Kroger.</div>
+        <div class="hero-sub" id="hero-summary">Centro de operaciones para pedidos, comparación y seguimiento de Distribución Kroger.</div>
       </div>
       <div class="hero-stats">
         <div class="hstat s-lav"><div class="hn">4</div><div class="hl"><i class="ti ti-layout-grid" aria-hidden="true"></i> Módulos activos</div></div>
@@ -948,7 +957,9 @@ function updateGreeting(){
   var dias=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
   var meses=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   var dayEl=document.getElementById('hero-day');
-  if(dayEl){ var t=dias[d.getDay()]+' '+d.getDate()+' de '+meses[d.getMonth()]; dayEl.textContent=t.charAt(0).toUpperCase()+t.slice(1)+' · Fort Gillem'; }
+  if(dayEl){ var t=dias[d.getDay()]+' '+d.getDate()+' de '+meses[d.getMonth()]; dayEl.textContent=t.charAt(0).toUpperCase()+t.slice(1); }
+  var ld=document.getElementById('login-date');
+  if(ld){ var t2=dias[d.getDay()]+' '+d.getDate()+' de '+meses[d.getMonth()]+' de '+d.getFullYear(); ld.textContent=t2.charAt(0).toUpperCase()+t2.slice(1); }
   updateDaySummary();
 }
 function updateDaySummary(){
@@ -985,6 +996,20 @@ document.addEventListener('DOMContentLoaded',function(){
   var crit=document.getElementById('stat-crit');
   if(crit && window.MutationObserver) new MutationObserver(updateDaySummary).observe(crit,{childList:true,characterData:true,subtree:true});
 });
+
+// Reloj de Colombia (siempre en hora de Bogotá, sin importar la zona del computador)
+function updateCoClock(){
+  try{
+    var parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Bogota',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}).formatToParts(new Date());
+    var get=function(t){var p=parts.find(function(x){return x.type===t;});return p?p.value:'';};
+    var hm=document.getElementById('co-hm'), sc=document.getElementById('co-sec'), ap=document.getElementById('co-ap');
+    if(hm) hm.textContent=get('hour')+':'+get('minute');
+    if(sc) sc.textContent=get('second');
+    if(ap) ap.textContent=get('dayPeriod').toUpperCase();
+  }catch(e){}
+}
+updateCoClock();
+setInterval(updateCoClock,1000);
 </script>
 </body>
 </html>
