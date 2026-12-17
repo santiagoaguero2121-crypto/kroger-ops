@@ -309,6 +309,23 @@ details.guide[open] .tip-item{animation:pop .35s ease both}
 /* Barra de desplazamiento fina */
 *{scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:10px;border:3px solid var(--bg)}
+
+/* ================= Saludo dinámico ================= */
+.hero-title{display:flex;align-items:center;flex-wrap:wrap;gap:0 .3em}
+.hero-title .hero-greet::after{content:","}
+.hero-title .hero-greet{color:#fff;background:none;-webkit-background-clip:initial;background-clip:initial}
+.hero-time-ic{font-size:.85em;margin-right:.15em;background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976);-webkit-background-clip:text;background-clip:text;color:transparent;animation:icFloat 4s ease-in-out infinite}
+@keyframes icFloat{50%{transform:translateY(-3px) rotate(8deg)}}
+#hero-summary{display:flex;flex-wrap:wrap;gap:8px;max-width:560px;margin-top:4px}
+#hero-summary .sum-txt{width:100%;color:rgba(255,255,255,.75);font-size:13.5px;line-height:1.55;margin-bottom:4px}
+#hero-summary .sum-txt b{color:#fff;font-weight:700}
+.sum-chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:5px 11px;border-radius:20px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:rgba(255,255,255,.85);backdrop-filter:blur(6px);cursor:default}
+.sum-chip::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.sum-chip.ok{color:#6ee7a8;border-color:rgba(110,231,168,.3)}
+.sum-chip.warn{color:#fcd472;border-color:rgba(252,212,114,.3)}
+.sum-chip.bad{color:#ff8a94;border-color:rgba(255,138,148,.35)}
+.sum-chip.link{cursor:pointer}
+.sum-chip.link:hover{background:rgba(255,255,255,.14)}
 </style>
 </head>
 <body>
@@ -378,9 +395,9 @@ details.guide[open] .tip-item{animation:pop .35s ease both}
     <div class="hero-banner">
       <div class="hero-main">
         <div class="hero-flowers"><i class="ti ti-flower" aria-hidden="true"></i></div>
-        <div class="hero-tag">Kroger Floral Partner · Fort Gillem</div>
-        <div class="hero-title">Bienvenido, <span id="banner-name"></span></div>
-        <div class="hero-sub">Centro de operaciones para pedidos, comparación y seguimiento de distribución floral Kroger.</div>
+        <div class="hero-tag"><span id="hero-day">Kroger Floral Partner · Fort Gillem</span></div>
+        <div class="hero-title"><i class="ti ti-sun hero-time-ic" id="hero-time-ic" aria-hidden="true"></i><span class="hero-greet" id="hero-greet">Bienvenido</span><span id="banner-name"></span></div>
+        <div class="hero-sub" id="hero-summary">Centro de operaciones para pedidos, comparación y seguimiento de distribución floral Kroger.</div>
       </div>
       <div class="hero-stats">
         <div class="hstat s-lav"><div class="hn">4</div><div class="hl"><i class="ti ti-layout-grid" aria-hidden="true"></i> Módulos activos</div></div>
@@ -910,6 +927,63 @@ document.addEventListener('DOMContentLoaded',function(){
   document.getElementById('card-wo').addEventListener('click',function(){showMod('wo');});
   document.getElementById('btn-log').addEventListener('click',function(){showMod('log');});
   document.getElementById('card-log').addEventListener('click',function(){showMod('log');});
+});
+
+// ---------------------------------------------------------------
+// SALUDO DINÁMICO: cambia según la hora y resume el estado del día
+// (qué archivos están cargados y si son de hoy). Solo lee; no cambia
+// nada de la carga ni de los módulos.
+// ---------------------------------------------------------------
+function todayISO(){
+  var d=new Date(); var m=d.getMonth()+1, dd=d.getDate();
+  return d.getFullYear()+'-'+(m<10?'0'+m:m)+'-'+(dd<10?'0'+dd:dd);
+}
+function fmtShort(iso){ var p=iso.split('-'); return p[2]+'-'+p[1]; }
+function updateGreeting(){
+  var d=new Date(), h=d.getHours();
+  var greet = h<12 ? 'Buenos días' : (h<19 ? 'Buenas tardes' : 'Buenas noches');
+  var ic    = h<12 ? 'ti-sun' : (h<19 ? 'ti-sunset-2' : 'ti-moon-stars');
+  var g=document.getElementById('hero-greet'); if(g) g.textContent=greet;
+  var icEl=document.getElementById('hero-time-ic'); if(icEl) icEl.className='ti '+ic+' hero-time-ic';
+  var dias=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  var meses=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  var dayEl=document.getElementById('hero-day');
+  if(dayEl){ var t=dias[d.getDay()]+' '+d.getDate()+' de '+meses[d.getMonth()]; dayEl.textContent=t.charAt(0).toUpperCase()+t.slice(1)+' · Fort Gillem'; }
+  updateDaySummary();
+}
+function updateDaySummary(){
+  var box=document.getElementById('hero-summary'); if(!box) return;
+  var itn=null, wo=null;
+  try{ if(window.DKShared){ itn=DKShared.get('itn'); wo=DKShared.get('wo'); } }catch(e){}
+  var hoy=todayISO(), msg='', chips=[];
+  if(!itn){
+    msg='Aún no hay ITN cargado. Súbelo en <b>Carga del día</b> para activar Comparador y Seguimiento.';
+    chips.push(['bad','Falta ITN de hoy',true]);
+  }else{
+    var f=guessDateFromFilename(itn.name||'');
+    if(f===hoy){ msg='Todo listo: el <b>ITN de hoy</b> ya está cargado.'; chips.push(['ok','ITN de hoy cargado',false]); }
+    else if(f){ msg='El ITN cargado es del <b>'+fmtShort(f)+'</b>. Falta subir el de hoy.'; chips.push(['warn','ITN del '+fmtShort(f),true]); }
+    else{ msg='Hay un ITN cargado, pero su nombre no tiene fecha (usa <b>dd-mm-aaaa_ITN.xlsx</b>).'; chips.push(['warn','ITN sin fecha',true]); }
+  }
+  chips.push(wo ? ['ok','WO cargado',false] : ['warn','WO pendiente',true]);
+  var crit=(document.getElementById('stat-crit')||{}).textContent||'';
+  var n=parseInt(crit,10);
+  if(!isNaN(n)) chips.push(n>0 ? ['bad',n+' POs críticos',false] : ['ok','Sin críticos',false]);
+  var html='<div class="sum-txt">'+msg+'</div>';
+  chips.forEach(function(c){ html+='<span class="sum-chip '+c[0]+(c[2]?' link':'')+'"'+(c[2]?' onclick="document.querySelector(\'.day-upload-panel\').scrollIntoView({behavior:\'smooth\',block:\'center\'})"':'')+'>'+c[1]+'</span>'; });
+  box.innerHTML=html;
+}
+document.addEventListener('DOMContentLoaded',function(){
+  updateGreeting();
+  setInterval(updateGreeting,60000);
+  if(window.DKShared){
+    DKShared.onChange('itn', updateDaySummary);
+    DKShared.onChange('wo', updateDaySummary);
+  }
+  var bl=document.getElementById('btn-login');
+  if(bl) bl.addEventListener('click',function(){ setTimeout(updateGreeting,700); });
+  var crit=document.getElementById('stat-crit');
+  if(crit && window.MutationObserver) new MutationObserver(updateDaySummary).observe(crit,{childList:true,characterData:true,subtree:true});
 });
 </script>
 </body>
